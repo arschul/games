@@ -256,33 +256,38 @@ def grammar_boom():
 
 
 def herd_up():
-    d = lin("org", [(0, "#ffd166"), (1, "#ff6b35")]) + rad("bg", [(0, "#221f35"), (1, "#0f0e17")], cy="40%")
-    b = [rect(0, 0, 600, 800, "url(#bg)")]
-    b.append(text(300, 150, "HERD UP!", "Bebas Neue", 156, "url(#org)", ls=4, extra='filter="url(#k-drop)"'))
-    b.append(text(300, 196, "THINK LIKE THE GROUP", "Nunito", 20, "#a7a9be", 900, ls=8))
-    # meadow
-    b.append('<path d="M0 520 Q 300 440 600 520 V800 H0 Z" fill="#164a2c"/><path d="M0 580 Q 300 520 600 590 V800 H0 Z" fill="#1d5c36"/>')
-    def cow(x, y, s, flip=False):
+    d = (lin("sky", [(0, "#0c1324"), (.6, "#252d57"), (1, "#a95a73")])
+         + '<radialGradient id="moon"><stop offset="0" stop-color="#f1e4bd" stop-opacity=".55"/><stop offset="1" stop-color="#f1e4bd" stop-opacity="0"/></radialGradient>'
+         + lin("barn", [(0, "#b13b31"), (1, "#882720")]) + lin("felt", [(0, "#5b8b45"), (1, "#466f36")]))
+    b = [rect(0, 0, 600, 800, "url(#sky)"), stars(31, 70, "#fff", y1=380)]
+    b.append('<circle cx="470" cy="300" r="150" fill="url(#moon)"/><circle cx="470" cy="300" r="44" fill="#f1e4bd"/>')
+    b.append('<path d="M0 470 Q 120 410 260 440 T 600 420 V800 H0Z" fill="#2b3e50"/>'
+             '<g fill="#1d3035"><rect x="390" y="400" width="80" height="62"/><polygon points="382,404 430,368 478,404"/><rect x="478" y="380" width="24" height="82"/></g>'
+             '<path d="M0 520 Q 160 480 320 505 T 600 490 V800 H0Z" fill="#1d3035"/>')
+    # hanging barn sign
+    b.append('<g stroke="#c8a66a" stroke-width="6"><line x1="110" y1="0" x2="110" y2="70"/><line x1="490" y1="0" x2="490" y2="70"/></g>')
+    planks = "".join(f'<line x1="{x}" y1="76" x2="{x}" y2="262" stroke="#000" stroke-opacity=".3" stroke-width="3"/>' for x in range(96, 560, 58))
+    b.append(f'<g filter="url(#k-drop)" transform="rotate(-2 300 170)">{rect(40, 66, 520, 206, "#f1e8d4", 12)}{rect(52, 78, 496, 182, "url(#barn)", 4)}{planks}'
+             + text(300, 186, "Herd Up!", "Rye", 104, "#f1e8d4", extra='stroke="#5a1a14" stroke-width="2" paint-order="stroke"')
+             + text(300, 238, "Think like the herd.", "Onest", 28, "#f6d98f", 800) + '</g>')
+    # pasture with fence
+    b.append(f'<path d="M0 560 Q 300 530 600 560 V800 H0Z" fill="url(#felt)"/>')
+    fence = '<g stroke="#6d4c2c" stroke-width="9" stroke-linecap="round">' + "".join(f'<line x1="{x}" y1="548" x2="{x}" y2="610"/>' for x in range(30, 600, 90)) + '<line x1="0" y1="566" x2="600" y2="562"/><line x1="0" y1="592" x2="600" y2="588"/></g>'
+    b.append(fence)
+    wool = [(40, 50, 18), (58, 38, 20), (78, 42, 19), (86, 58, 15), (66, 62, 18), (46, 64, 16), (28, 58, 14)]
+    def sheep(x, y, s, col, edge, flip=False):
+        circ = "".join(f'<circle cx="{c[0]}" cy="{c[1]}" r="{c[2]}"/>' for c in wool)
         f = -1 if flip else 1
-        return (f'<g transform="translate({x} {y}) scale({s*f} {s})" filter="url(#k-drop-s)">'
-                '<rect x="-60" y="-20" width="120" height="70" rx="30" fill="#fffffe" stroke="#1a1828" stroke-width="5"/>'
-                '<path d="M-30 -18 q 20 10 10 30 q -20 6 -30 -10 Z" fill="#1a1828"/><path d="M30 10 q 20 -10 20 20 q -14 14 -26 -4 Z" fill="#1a1828"/>'
-                '<rect x="-48" y="40" width="14" height="36" rx="5" fill="#fffffe" stroke="#1a1828" stroke-width="4"/>'
-                '<rect x="30" y="40" width="14" height="36" rx="5" fill="#fffffe" stroke="#1a1828" stroke-width="4"/>'
-                '<ellipse cx="-74" cy="-26" rx="34" ry="30" fill="#fffffe" stroke="#1a1828" stroke-width="5"/>'
-                '<ellipse cx="-84" cy="-10" rx="22" ry="14" fill="#ef9fb6" stroke="#1a1828" stroke-width="4"/>'
-                '<circle cx="-90" cy="-12" r="3" fill="#1a1828"/><circle cx="-78" cy="-12" r="3" fill="#1a1828"/>'
-                '<circle cx="-70" cy="-36" r="5" fill="#1a1828"/>'
-                '<path d="M-60 -52 q 10 -16 22 -10 M-92 -50 q -6 -18 -20 -12" stroke="#1a1828" stroke-width="5" fill="none" stroke-linecap="round"/>'
-                '</g>')
-    b.append(cow(170, 520, 1.15) + cow(460, 560, .95, True) + cow(320, 680, .8))
-    # answer cards
-    def card(x, y, rot, word, col):
-        return (f'<g transform="translate({x} {y}) rotate({rot})" filter="url(#k-drop)">' + rect(-80, -36, 160, 72, col, 12)
-                + text(0, 12, word, "Bebas Neue", 40, "#0f0e17", ls=2) + "</g>")
-    b.append(card(120, 290, -8, "PIZZA", "#ffd166") + card(300, 268, 3, "PIZZA", "#06d6a0") + card(480, 296, 10, "PIZZA", "#ffd166")
-             + card(300, 370, -4, "SUSHI", "#ef476f"))
-    b.append(text(300, 425, "Name a food everyone loves", "Nunito", 20, "#fffffe", 800, italic=True))
+        return (f'<g transform="translate({x} {y}) scale({s*f} {s}) translate(-62 -48)" filter="url(#k-drop-s)">'
+                '<g fill="#2b211d"><rect x="34" y="64" width="9" height="24" rx="3"/><rect x="48" y="66" width="9" height="22" rx="3"/><rect x="70" y="66" width="9" height="22" rx="3"/><rect x="83" y="62" width="9" height="26" rx="3"/></g>'
+                f'<g fill="{edge}" stroke="{edge}" stroke-width="7">{circ}</g><g fill="{col}">{circ}</g>'
+                '<ellipse cx="50" cy="34" rx="20" ry="8" fill="#fff" fill-opacity=".4"/>'
+                '<ellipse cx="87" cy="33" rx="9" ry="5" fill="#2b211d" transform="rotate(-30 87 33)"/><ellipse cx="100" cy="46" rx="15" ry="18" fill="#2b211d"/>'
+                '<circle cx="104" cy="41" r="4.2" fill="#fff"/><circle cx="105" cy="41.5" r="2" fill="#111"/></g>')
+    b.append(sheep(120, 650, 1.25, "#e4572e", "#7a2a14") + sheep(280, 630, 1.15, "#2f6fde", "#173a75")
+             + sheep(200, 730, 1.35, "#e9a826", "#7a5510") + sheep(380, 720, 1.3, "#26a36a", "#11563a"))
+    b.append('<ellipse cx="520" cy="700" rx="70" ry="60" fill="#e2622e" fill-opacity=".25" filter="url(#k-glow)"/>'
+             + sheep(520, 690, 1.2, "#2a2426", "#0c0a0b", flip=True))
     return svg(d, "".join(b))
 
 

@@ -11,20 +11,38 @@ def wood_tile(x, y, s, ch, fill="#e9c88f", ink="#2b1d0f", size=None):
 
 
 def letter_swap():
-    b = [rect(0, 0, 600, 800, "#1b2026")]
-    b.append(text(300, 104, "LETTER", "DM Sans", 72, "#e8ecef", 800, ls=10))
+    """Station restyle (Dec 2026): split-flap departure board, brass clock, ticket stubs, Teko + Albert Sans."""
+    d = (lin("lsw-sky", [(0, "#060c19"), (.6, "#13223d"), (1, "#34405a")])
+         + lin("lsw-top", [(0, "#3a3e47"), (1, "#2a2d34")]) + lin("lsw-bot", [(0, "#24272d"), (1, "#1a1c21")])
+         + lin("lsw-brass", [(0, "#f4d983"), (.5, "#c99a3c"), (1, "#7a5a1c")])
+         + lin("lsw-house", [(0, "#2a2f33"), (1, "#101214")])
+         + rad("lsw-lamp", [(0, "#ffd9a066"), (1, "#ffd9a000")], r="50%"))
+    b = [rect(0, 0, 600, 800, "url(#lsw-sky)"), stars(5, 90, y1=420)]
+    for cx_, w in ((-60, 380), (300, 520), (660, 380)):
+        r = w / 2
+        b.append(f'<path d="M{cx_-r} 800 L{cx_-r} 420 A{r} 230 0 0 1 {cx_+r} 420 L{cx_+r} 800" fill="none" stroke="#0b121f" stroke-width="12"/>')
+    for lx in (70, 530):
+        b.append(f'<circle cx="{lx}" cy="430" r="110" fill="url(#lsw-lamp)"/>' + rect(lx-3, 430, 6, 370, "#0b121f") + f'<circle cx="{lx}" cy="430" r="8" fill="#ffe2b0"/>')
+    b.append(text(300, 150, "Letter", "Teko", 150, "#f3ead2", 600))
+    # board
+    b.append(f'<g filter="url(#k-drop)">{rect(40, 200, 520, 220, "url(#lsw-house)", 16, "stroke=\"#c99a3c\" stroke-width=\"5\"")}</g>')
     for k, ch in enumerate("SWAP"):
-        b.append(wood_tile(96 + k * 106, 136, 92, ch))
-    b.append(text(300, 288, "Change one letter. Make a new word.", "DM Sans", 20, "#8e9aa6", 500))
-    ladder = ["LATE", "LAME", "CAME", "CAKE", "BAKE"]
-    changed = [None, 2, 0, 2, 0]
-    for r, w in enumerate(ladder):
-        y = 320 + r * 92
-        for c, ch in enumerate(w):
-            hot = changed[r] == c
-            b.append(wood_tile(150 + c * 78, y, 70, ch, "#f6d38a" if hot else "#d9c4a0", "#b4281c" if hot else "#2b1d0f"))
-    b.append(footer("TEAMS · 4-LETTER WORDS · AGAINST THE CLOCK", "DM Sans", "#c3cad0", 13, 3, 782))
-    return svg("", "".join(b))
+        x = 66 + k * 120
+        hot = k == 2
+        b.append(rect(x, 228, 108, 82, "url(#lsw-top)", 8) + rect(x, 312, 108, 82, "url(#lsw-bot)", 8))
+        b.append(f'<clipPath id="lsw-c{k}"><rect x="{x}" y="228" width="108" height="166" rx="8"/></clipPath>')
+        b.append(f'<g clip-path="url(#lsw-c{k})">' + text(x + 54, 382, ch, "Teko", 190, "#e5412d" if hot else "#f3ead2", 600) + '</g>')
+        b.append(rect(x, 309, 108, 4, "#07080a") + rect(x-3, 303, 6, 14, "url(#lsw-brass)", 2) + rect(x+105, 303, 6, 14, "url(#lsw-brass)", 2))
+    # stubs
+    for k, (w, c) in enumerate((("late", "#ff8a2a"), ("lame", "#2fa8ff"), ("came", "#ff8a2a"))):
+        x = 90 + k * 150
+        b.append(f'<g filter="url(#k-drop-s)">{rect(x, 470, 120, 54, "#efe2c2", 3)}{rect(x, 470, 120, 7, c)}</g>' + text(x + 60, 514, w, "Teko", 42, "#2a2118", 600))
+        if k: b.append(rect(x - 30, 494, 30, 5, "url(#lsw-brass)", 2))
+    # clock
+    b.append(f'<g filter="url(#k-drop)"><circle cx="300" cy="640" r="92" fill="url(#lsw-brass)"/><circle cx="300" cy="640" r="78" fill="#f6efdc"/></g>')
+    b.append('<path d="M300 640 m0 -68 a68 68 0 1 1 -58.9 34" fill="none" stroke="#ff8a2a" stroke-width="12"/>')
+    b.append(text(300, 668, "9", "Teko", 90, "#2a2118", 700))
+    return svg(d, "".join(b))
 
 
 def lexicon_duel():

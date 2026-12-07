@@ -112,22 +112,43 @@ def ultimate_ttt():
 
 
 def unscramble():
-    d = lin("tt", [(0, "#ff6b6b"), (.33, "#ffd166"), (.66, "#4ecdc4"), (1, "#a78bfa")], x2=1, y2=0)
-    b = [rect(0, 0, 600, 800, "#171C29"), '<circle cx="40" cy="140" r="200" fill="#2A1F38" opacity=".9"/><circle cx="580" cy="660" r="220" fill="#16283C" opacity=".9"/>',
-         stars(14, 14, "#ffd166", 800, (2, 4), (.4, .8))]
-    b.append(text(300, 130, "Unscramble!", "Fredoka One", 92, "url(#tt)"))
-    b.append(text(300, 176, "the scrambliest word party game 🎉", "Nunito", 22, "#c9d2e6", 800))
-    b.append(rect(220, 222, 160, 44, "#4A90E2", 22) + text(300, 252, "🍎 FRUITS", "Nunito", 20, "#fff", 900, ls=2))
-    scr = [("P", -14, 92, 350), ("L", 10, 210, 334), ("A", -6, 330, 356), ("E", 14, 450, 330), ("P", -10, 270, 450)]
-    cols = ["#ff6b6b", "#ffd166", "#4ecdc4", "#a78bfa", "#5AA9F5"]
-    for k, (ch, rot, x, y) in enumerate(scr):
-        b.append(f'<g transform="translate({x} {y}) rotate({rot})" filter="url(#k-drop)">{rect(-46, -46, 92, 92, "#fff9f0", 18, f"stroke=\"{cols[k]}\" stroke-width=\"6\"")}'
-                 + text(0, 22, ch, "Fredoka One", 62, "#1E344F") + "</g>")
-    b.append('<path d="M300 512 v52" stroke="#c9d2e6" stroke-width="6" stroke-linecap="round"/><path d="M280 545 l20 22 l20 -22" fill="none" stroke="#c9d2e6" stroke-width="6" stroke-linecap="round"/>')
-    for k, ch in enumerate("APPLE"):
-        x = 90 + k * 86
-        b.append(rect(x, 600, 76, 84, cols[k], 16, 'stroke="#fff" stroke-width="3"') + text(x + 38, 660, ch, "Fredoka One", 52, "#fff"))
-    b.append(footer("TEAMS · EASY OR HARD · A1–B2", "Nunito", "#ffd166", 15, 3, 760, 900))
+    # Letterpress print shop: walnut type case, maple wood type, brass composing stick.
+    d = (lin("us-wall", [(0, "#130e0a"), (1, "#2a1d13")]) + lin("us-brass", [(0, "#fbe9b0"), (.12, "#f2d589"), (.5, "#c99f48"), (1, "#7a5a1f")])
+         + lin("us-maple", [(0, "#f4d6a2"), (.6, "#e0b271"), (1, "#b47c3c")]) + lin("us-wal", [(0, "#7b5333"), (1, "#4a2f19")])
+         + lin("us-paper", [(0, "#f8f2e3"), (1, "#ddcfb2")]) + rad("us-lamp", [(0, "rgba(255,190,110,.35)"), (1, "rgba(0,0,0,0)")], "50%", "0%", "80%"))
+    b = [rect(0, 0, 600, 800, "url(#us-wall)")]
+    r = random.Random(5)
+    for row in range(9):
+        for col in range(4):
+            x, y = col * 150, row * 90
+            b.append(rect(x + 6, y + 6, 138, 78, "#3a2819", 5) + rect(x + 6, y + 6, 138, 78, "#000", 5, f'opacity="{r.uniform(0, .25):.2f}"')
+                     + rect(x + 53, y + 20, 44, 16, "#c99f48", 2, 'opacity=".7"')
+                     + f'<path d="M{x+57} {y+56} q18 12 36 0" stroke="#c99f48" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>')
+    b.append(rect(0, 0, 600, 800, "url(#us-lamp)"))
+    # title on a newsprint sheet
+    b.append(f'<g transform="rotate(-2 300 130)" filter="url(#k-drop)">{rect(40, 52, 520, 150, "url(#us-paper)", 3)}'
+             + text(304, 150, "Unscramble", "Bevan", 70, "#d2382d", extra='opacity=".55"') + text(300, 146, "Unscramble", "Bevan", 70, "#1f150c")
+             + text(300, 186, "Put the letters back in order", "Schibsted Grotesk", 20, "#1f150c", 700) + "</g>")
+    # walnut type case with scrambled sorts
+    b.append(f'<g filter="url(#k-drop)">{rect(46, 262, 508, 132, "url(#us-wal)", 14)}</g>')
+    scr = list("MONKEY")
+    rots = [-8, 6, -4, 10, -6, 4]
+    for k, ch in enumerate("KYONEM"):
+        x = 64 + k * 80
+        b.append(f'<g transform="translate({x+36} {328}) rotate({rots[k]})" filter="url(#k-drop-s)">' + rect(-36, -38, 72, 76, "url(#us-maple)", 8, 'stroke="#76481f" stroke-width="2"')
+                 + text(0, 20, ch, "Bevan", 50, "#1f150c") + "</g>")
+    # brass composing stick with the answer
+    b.append(f'<g filter="url(#k-drop)">{rect(30, 470, 540, 150, "url(#us-brass)", 14)}{rect(40, 452, 30, 184, "url(#us-brass)", 8)}'
+             + rect(84, 494, 466, 104, "#2c3036", 9) + "</g>")
+    for k, ch in enumerate(scr):
+        x = 92 + k * 76
+        ink = "#1f150c"
+        b.append(rect(x, 502, 70, 88, "url(#us-maple)", 8, 'stroke="#76481f" stroke-width="2"') + text(x + 35, 563, ch, "Bevan", 50, ink))
+    b.append(f'<path d="M300 408 v40" stroke="#f2d589" stroke-width="6" stroke-linecap="round"/><path d="M282 432 l18 20 l18 -20" fill="none" stroke="#f2d589" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')
+    # stamp
+    b.append('<g transform="rotate(-9 440 690)">' + rect(330, 650, 220, 70, "rgba(243,235,217,.92)", 8, 'stroke="#d2382d" stroke-width="6"')
+             + rect(338, 658, 204, 54, "none", 5, 'stroke="#d2382d" stroke-width="2"') + text(440, 698, "PRINTED", "Bevan", 34, "#d2382d") + "</g>")
+    b.append(text(150, 700, "Teams, easy or hard", "Schibsted Grotesk", 20, "#f2e4c8", 700) + text(150, 728, "A1 to B2", "Schibsted Grotesk", 20, "#f2e4c8", 700))
     return svg(d, "".join(b))
 
 

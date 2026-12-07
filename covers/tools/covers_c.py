@@ -275,7 +275,7 @@ def herd_up():
     fence = '<g stroke="#6d4c2c" stroke-width="9" stroke-linecap="round">' + "".join(f'<line x1="{x}" y1="548" x2="{x}" y2="610"/>' for x in range(30, 600, 90)) + '<line x1="0" y1="566" x2="600" y2="562"/><line x1="0" y1="592" x2="600" y2="588"/></g>'
     b.append(fence)
     wool = [(40, 50, 18), (58, 38, 20), (78, 42, 19), (86, 58, 15), (66, 62, 18), (46, 64, 16), (28, 58, 14)]
-    def sheep(x, y, s, col, edge, flip=False):
+    def sheep(x, y, s, col, edge, flip=False, hat=""):
         circ = "".join(f'<circle cx="{c[0]}" cy="{c[1]}" r="{c[2]}"/>' for c in wool)
         f = -1 if flip else 1
         return (f'<g transform="translate({x} {y}) scale({s*f} {s}) translate(-62 -48)" filter="url(#k-drop-s)">'
@@ -283,11 +283,12 @@ def herd_up():
                 f'<g fill="{edge}" stroke="{edge}" stroke-width="7">{circ}</g><g fill="{col}">{circ}</g>'
                 '<ellipse cx="50" cy="34" rx="20" ry="8" fill="#fff" fill-opacity=".4"/>'
                 '<ellipse cx="87" cy="33" rx="9" ry="5" fill="#2b211d" transform="rotate(-30 87 33)"/><ellipse cx="100" cy="46" rx="15" ry="18" fill="#2b211d"/>'
-                '<circle cx="104" cy="41" r="4.2" fill="#fff"/><circle cx="105" cy="41.5" r="2" fill="#111"/></g>')
+                '<circle cx="104" cy="41" r="4.2" fill="#fff"/><circle cx="105" cy="41.5" r="2" fill="#111"/>' + hat + '</g>')
     b.append(sheep(120, 650, 1.25, "#e4572e", "#7a2a14") + sheep(280, 630, 1.15, "#2f6fde", "#173a75")
              + sheep(200, 730, 1.35, "#e9a826", "#7a5510") + sheep(380, 720, 1.3, "#26a36a", "#11563a"))
-    b.append('<ellipse cx="520" cy="700" rx="70" ry="60" fill="#e2622e" fill-opacity=".25" filter="url(#k-glow)"/>'
-             + sheep(520, 690, 1.2, "#2a2426", "#0c0a0b", flip=True))
+    pirate = ('<g transform="rotate(-8 100 46)"><path d="M74 33 Q100 -2 126 33 Q100 24 74 33Z" fill="#1d1a1a" stroke="#e2b13c" stroke-width="2.5"/>'
+              '<circle cx="100" cy="20" r="4" fill="#f1e8d4"/><path d="M88 34 L116 52" stroke="#111" stroke-width="2.6"/><ellipse cx="104.5" cy="41.5" rx="6.5" ry="6" fill="#111"/></g>')
+    b.append(sheep(515, 690, 1.3, "#9257e0", "#4a2a7a", flip=True, hat=pirate))
     return svg(d, "".join(b))
 
 

@@ -172,6 +172,8 @@ html[data-theme="light"] .back-link{background:rgba(255,255,255,.35)}
 /* ===== message ===== */
 #msg{position:absolute;left:470px;top:624px;width:980px;height:54px;text-align:center;font:800 34px/54px var(--ui);color:var(--paper);text-shadow:0 2px 0 rgba(0,0,0,.4)}
 #msg.bad{color:#ff8b7a}
+#msg .accept{display:inline-flex;vertical-align:middle;height:50px;padding:0 22px;margin:-6px 0 0 18px;font-size:24px;border-radius:12px;box-shadow:0 5px 0 var(--edge),0 10px 16px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35);animation:popin .35s cubic-bezier(.3,1.5,.5,1) both}
+#msg .accept:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
 #msg.good{color:#9be3a8}
 #msg.pop{animation:msgpop .4s cubic-bezier(.3,1.5,.5,1)}
 @keyframes msgpop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
@@ -277,13 +279,13 @@ html[data-theme="light"] .back-link{background:rgba(255,255,255,.35)}
   box-shadow:0 5px 0 var(--maple-edge),0 10px 12px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.55)}
 .ttl .gap{width:30px}
 .party{text-align:center;font:400 54px/1 var(--disp);color:var(--red);transform:rotate(-3deg);margin:10px 0 30px;text-shadow:0 0 1px var(--red)}
-.srow{display:flex;gap:60px;justify-content:center;margin-bottom:30px}
+.srow{display:flex;gap:44px;justify-content:center;margin-bottom:30px}
 .sgrp .lab{font:800 28px/1 var(--ui);margin-bottom:14px}
 .chips{display:flex;gap:14px}
-.chip{min-width:110px;height:76px;padding:0 20px;border-radius:9px;font:800 30px/1 var(--ui);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:4px;
+.chip{min-width:100px;height:76px;padding:0 18px;white-space:nowrap;border-radius:9px;font:800 30px/1 var(--ui);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:4px;
   background:repeating-linear-gradient(91deg,rgba(120,70,30,.10) 0 2px,transparent 2px 7px),linear-gradient(180deg,#eec88f,#d6a663);
   box-shadow:0 6px 0 var(--maple-edge),0 10px 14px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .12s,box-shadow .12s}
-.chip .e{font-size:26px;margin-left:-2px}
+.chip .e{font-size:22px;margin-left:4px;letter-spacing:-2px}
 .chip.sel{background:linear-gradient(180deg,#3a2a1e,#1e140d);color:var(--paper);transform:translateY(5px);box-shadow:0 1px 0 #000,0 4px 8px rgba(0,0,0,.3)}
 .modes{display:flex;gap:24px;margin-bottom:38px}
 .mode{flex:1;text-align:left;padding:24px 24px 22px;border-radius:4px;color:var(--ink);background:linear-gradient(180deg,#fbf5e6,#eee1c6);
@@ -394,6 +396,7 @@ onmouseout="this.style.opacity=.55" title="Classroom Hub">&#8592; Hub</a>
       <div class="srow">
         <div class="sgrp"><div class="lab">Teams</div><div class="chips" id="teamChips"></div></div>
         <div class="sgrp"><div class="lab">Turn timer</div><div class="chips" id="timeChips"></div></div>
+        <div class="sgrp"><div class="lab">Word check</div><div class="chips" id="dictChips"></div></div>
       </div>
       <div class="modes" id="modes">
         <button class="mode" data-mode="HEADS"><div class="mn">Heads</div><div class="md">Same first letter keeps the length. A new first letter adds one letter. Each new first letter can be used once.</div></button>
@@ -425,6 +428,7 @@ onmouseout="this.style.opacity=.55" title="Classroom Hub">&#8592; Hub</a>
 </div>
 <div id="debug" hidden></div>
 
+<script defer src="../shared/wordlist.js"></script>
 <script src="../shared/music/index.js"></script>
 <script src="../shared/music/picker.js" data-game="chain" data-default="connect" data-controller></script>
 
@@ -459,13 +463,21 @@ var WC = (function () {
       mode: o.mode || 'HEADS', timer: o.timer || 30,
       teams: TEAMS.slice(0, n).map(function (t) { return { name: t.name, emoji: t.emoji, color: t.color, alive: true, words: 0 }; }),
       active: 0, word: '', len: 3, history: [], used: [], banned: [], chaos: '', chaosUsed: [],
-      over: false, winner: -1, lastOut: -1, lastOutWhy: ''
+      over: false, winner: -1, lastOut: -1, lastOutWhy: '', dict: o.dict === 'off' ? 'off' : 'on'
     };
     if (s.mode === 'TAILS') s.banned = pickBanned(rng);
     return s;
   }
   function clean(raw) { return String(raw == null ? '' : raw).toUpperCase().replace(/[^A-Z]/g, ''); }
-  function check(s, raw) {
+  /* opts: { dict: Set of uppercase words (or null), force: accept a word the dictionary does not know } */
+  function check(s, raw, opts) {
+    var r = rules(s, raw);
+    opts = opts || {};
+    if (r.ok && s.dict !== 'off' && opts.dict && !opts.force && !opts.dict.has(r.word))
+      return { ok: false, word: r.word, code: 'dict', reason: r.word + ' isn\u2019t in the dictionary.' };
+    return r;
+  }
+  function rules(s, raw) {
     var w = clean(raw);
     function ok(len) { return { ok: true, word: w, len: len }; }
     function no(r) { return { ok: false, word: w, reason: r }; }
@@ -500,10 +512,10 @@ var WC = (function () {
     return from;
   }
   function aliveIdx(s) { var a = []; s.teams.forEach(function (t, i) { if (t.alive) a.push(i); }); return a; }
-  function play(s, raw, rng) {
+  function play(s, raw, rng, opts) {
     rng = rng || Math.random;
-    var r = check(s, raw);
-    if (!r.ok) return { ok: false, reason: r.reason, state: s };
+    var r = check(s, raw, opts);
+    if (!r.ok) return { ok: false, reason: r.reason, code: r.code || 'rule', state: s };
     var t = clone(s), w = r.word;
     t.word = w; t.len = r.len;
     t.history.push({ word: w, team: t.active });
@@ -525,15 +537,20 @@ var WC = (function () {
   }
   function longest(s) { var b = ''; s.history.forEach(function (h) { if (h.word.length > b.length) b = h.word; }); return b; }
   /* A rule-satisfying letter string (not a real word): for the debug panel and tests. */
-  function sample(s, rng) {
+  function sample(s, rng, dict) {
     rng = rng || Math.random;
+    if (dict && s.dict !== 'off') {
+      var pool = [];
+      dict.forEach(function (w) { if (rules(s, w).ok) pool.push(w); });
+      return pool.length ? pool[Math.floor(rng() * pool.length)] : null;
+    }
     function rl() { return ALPHA[Math.floor(rng() * 26)]; }
     function build(first, len, banned) {
       for (var tries = 0; tries < 200; tries++) {
         var w = first;
         while (w.length < len) w += rl();
         if (banned && banned.indexOf(w[w.length - 1]) >= 0) continue;
-        if (check(s, w).ok) return w;
+        if (rules(s, w).ok) return w;
       }
       return null;
     }
@@ -559,8 +576,15 @@ var $ = function (id) { return document.getElementById(id); };
 var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 var SAVE = 'wordChain.save', MUTE = 'wordChain.muted', CFG = 'wordChain.cfg';
 var S = null, phase = 'setup', undo = [], timeLeft = 0, clock = 0, deadline = 0, SC = 1, lastSec = -1;
-var cfg = { teams: 3, timer: 30, mode: 'HEADS' };
+var cfg = { teams: 3, timer: 30, mode: 'HEADS', dict: 'on' };
 try { var c0 = JSON.parse(localStorage.getItem(CFG) || 'null'); if (c0) cfg = Object.assign(cfg, c0); } catch (e) { }
+
+/* ---------- dictionary (shared Lexicon Duel word list) ---------- */
+var DICT = null;
+function dict() {
+  if (!DICT && window.WORDLIST) DICT = new Set(window.WORDLIST.split(/\s+/).filter(Boolean));
+  return DICT;
+}
 
 /* ---------- stage scale ---------- */
 function fit() {
@@ -759,12 +783,14 @@ function paintSetup() {
   $('teamChips').innerHTML = [2, 3, 4].map(function (n) {
     return '<button class="chip' + (cfg.teams === n ? ' sel' : '') + '" data-n="' + n + '">' + n + ' <span class="e">' + WC.TEAMS.slice(0, n).map(function (t) { return t.emoji; }).join('') + '</span></button>';
   }).join('');
+  $('dictChips').innerHTML = [['on', 'Dictionary'], ['off', 'Free']].map(function (d) { return '<button class="chip' + (cfg.dict === d[0] ? ' sel' : '') + '" data-d="' + d[0] + '" title="' + (d[0] === 'on' ? 'Words must be in the word list' : 'The teacher judges every word') + '">' + d[1] + '</button>'; }).join('');
   $('timeChips').innerHTML = [15, 30, 60].map(function (n) { return '<button class="chip' + (cfg.timer === n ? ' sel' : '') + '" data-t="' + n + '">' + n + 's</button>'; }).join('');
   [].forEach.call(document.querySelectorAll('.mode'), function (m) { m.classList.toggle('sel', m.dataset.mode === cfg.mode); });
   var sv = loadSave(); $('resumeBtn').hidden = !(sv && sv.s && !sv.s.over);
 }
 $('teamChips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; cfg.teams = +b.dataset.n; sfx.clack(); paintSetup(); });
 $('timeChips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; cfg.timer = +b.dataset.t; sfx.clack(); paintSetup(); });
+$('dictChips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; cfg.dict = b.dataset.d; sfx.clack(); paintSetup(); });
 $('modes').addEventListener('click', function (e) { var b = e.target.closest('.mode'); if (!b) return; cfg.mode = b.dataset.mode; sfx.clack(); paintSetup(); });
 $('startBtn').addEventListener('click', function () { try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) { } newGame(); });
 $('resumeBtn').addEventListener('click', resumeGame);
@@ -831,6 +857,7 @@ function renderCase() {
 function renderHeader() {
   $('modeName').textContent = S.mode.charAt(0) + S.mode.slice(1).toLowerCase();
   $('chainN').textContent = S.history.length;
+  $('modeSub').textContent = S.dict === 'off' ? 'Free play' : 'Dictionary on';
 }
 function keyIndex(word) {
   if (!word || S.over) return -1;
@@ -966,11 +993,20 @@ $('word').addEventListener('input', function () {
 });
 $('word').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
 $('setBtn').addEventListener('click', submit);
-function submit() {
+function submit(force) {
   if (phase !== 'play') return;
-  var raw = $('word').value, r = WC.play(S, raw);
+  if (force && force.type) force = null;
+  var raw = force && force.word ? force.word : $('word').value;
+  if (S.dict !== 'off' && !dict()) { S.dict = 'off'; renderHeader(); msg('The dictionary did not load, so you judge the words.', ''); }
+  var r = WC.play(S, raw, null, { dict: dict(), force: !!(force && force.word) });
   if (!r.ok) {
     sfx.reject(); msg(r.reason, 'bad'); shake(6, 300);
+    if (r.code === 'dict') {
+      var b = document.createElement('button'); b.className = 'act steel accept'; b.textContent = 'Accept anyway';
+      b.title = 'The teacher accepts this word'; var wd = WC.clean(raw);
+      b.addEventListener('click', function () { submit({ word: wd }); });
+      $('msg').appendChild(b);
+    }
     var sl = $('slip'); sl.classList.remove('shake'); void sl.offsetWidth; sl.classList.add('shake');
     stickEls.forEach(function (o) { o.el.classList.remove('shiver'); void o.el.offsetWidth; o.el.classList.add('shiver'); });
     $('word').focus(); $('word').select(); return;
@@ -1142,13 +1178,13 @@ function toggleDebug() {
 $('debug').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b || !S) return;
   var a = b.dataset.a;
-  if (a === 'fill') { var w = WC.sample(S); if (w) { $('word').value = w; $('cnt').textContent = w.length; } }
+  if (a === 'fill') { var w = WC.sample(S, null, dict()); if (w) { $('word').value = w; $('cnt').textContent = w.length; } }
   if (a === 't3' && phase === 'play') { deadline = performance.now() + 3000; }
   if (a === 'ko') doOut('teacher');
   if (a === 'win') { while (!S.over) S = WC.knockOut(S, 'teacher'); phase = 'out'; showWin(); }
   if (a === 'clear') { try { localStorage.removeItem(SAVE); } catch (e2) { } }
 });
-window.__wc = { get S() { return S; }, get phase() { return phase; }, submit: function (w) { $('word').value = w; submit(); }, sample: function () { return WC.sample(S); }, out: function () { doOut('time'); } };
+window.__wc = { get S() { return S; }, get phase() { return phase; }, submit: function (w) { $('word').value = w; submit(); }, sample: function () { return WC.sample(S, null, dict()); }, out: function () { doOut('time'); } };
 
 /* ---------- boot ---------- */
 S = WC.newGame(cfg); timeLeft = S.timer;

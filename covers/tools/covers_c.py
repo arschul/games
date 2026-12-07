@@ -299,7 +299,7 @@ def hex_duel():
         b.append(f'<line x1="0" y1="{k*28}" x2="600" y2="{k*28+6}" stroke="#000" stroke-opacity=".12" stroke-width="2"/>')
     b.append(text(300, 136, "Hex Duel", "Barlow Condensed", 128, "url(#org)", 800, extra='filter="url(#k-drop)"'))
     b.append(text(300, 182, "WIN DUELS · TAKE TILES · OWN THE BOARD", "Figtree", 16, "#e8d2b8", 700, ls=3))
-    teams = {"F": ("#e8743b", "🦊"), "W": ("#3a8fd6", "🐳"), "G": ("#4caf50", "🐸"), "L": ("#e2b33b", "🦁")}
+    teams = {"F": ("#e8743b", "🦊"), "W": ("#3a8fd6", "🐬"), "G": ("#4caf50", "🐸"), "L": ("#e2b33b", "🦁")}
     r = 46
     owner = [["F", "F", ".", "W", "W"], ["F", "F", "G", "W", "W"], [".", "G", "G", "L", "W"], ["G", "G", "L", "L", "."],
              ["G", ".", "L", "L", "L"], ["F", "G", ".", "L", "W"]]

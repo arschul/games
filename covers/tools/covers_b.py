@@ -646,7 +646,7 @@ def connect():
             if k == "f":
                 g.insert(0, rect(sx - 4, sy - 4, sw + 8, sh + 8, "#e23b3b", 10, 'opacity=".55" filter="url(#k-glow-s)"'))
             if k in cols:
-                em = "🦊" if k == "r" else "🐳"
+                em = "🦊" if k == "r" else "🐬"
                 g.append(f'<circle cx="{sx+sw-4}" cy="{sy+sh-2}" r="13" fill="{cols[k]}" stroke="#c9a24a" stroke-width="2.5"/>' + emoji(sx + sw - 4, sy + sh + 4, em, 15))
             b.append(f'<g filter="url(#k-drop-s)">{"".join(g)}</g>')
     # shield quoin on an empty square

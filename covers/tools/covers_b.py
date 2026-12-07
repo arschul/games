@@ -379,27 +379,54 @@ def cefr_quest():
 
 
 def chain():
-    d = ""
-    b = [rect(0, 0, 600, 800, "#fff9f0")]
-    b.append('<circle cx="80" cy="90" r="160" fill="#ffd6dc" opacity=".55"/><circle cx="560" cy="760" r="200" fill="#d6ecff" opacity=".6"/>')
-    b.append(rect(160, 52, 280, 40, "#1a1a2e", 20) + text(300, 79, "★ PARTY EDITION", "Nunito", 18, "#fff", 900, ls=3))
-    b.append(text(300, 196, "Word Chain", "Fredoka One", 92, "#1a1a2e"))
-    b.append(text(300, 240, "LAST ONE STANDING WINS", "Nunito", 17, "#555", 900, ls=4))
-    words = [("APPLE", "#ff4757"), ("EGG", "#2ed573"), ("GIRAFFE", "#1e90ff"), ("ELEPHANT", "#ffa502"), ("TIGER", "#ff4757")]
-    y = 300
-    for k, (w, col) in enumerate(words):
-        wd = 90 + len(w) * 30
-        x = 60 if k % 2 == 0 else 540 - wd
-        b.append(rect(x + 7, y + 7, wd, 78, "#1a1a2e", 14) + rect(x, y, wd, 78, "#fff", 14, f'stroke="#1a1a2e" stroke-width="4"'))
-        b.append(rect(x + 10, y + 12, 54, 54, col, 10, 'stroke="#1a1a2e" stroke-width="3"') + text(x + 37, y + 52, w[0], "Fredoka One", 34, "#fff"))
-        nxt = words[(k + 1) % len(words)][1]
-        b.append(text(x + 76, y + 53, f'{w[1:-1]}<tspan fill="{nxt}">{w[-1]}</tspan>', "Fredoka One", 34, "#1a1a2e", anchor="start"))
-        # chain link to next
-        if k < len(words) - 1:
-            nx = 300
-            b.append(f'<g transform="translate({nx} {y+88})"><ellipse cx="0" cy="0" rx="14" ry="22" fill="none" stroke="#1a1a2e" stroke-width="6"/>'
-                     f'<ellipse cx="0" cy="18" rx="22" ry="14" fill="none" stroke="#1a1a2e" stroke-width="6"/></g>')
-        y += 94
+    """Letterpress print shop: kraft proofs pegged on a drying line over brick, maple wood type in a steel composing stick."""
+    d = (lin("wall", [(0, "#2f241e"), (1, "#16110e")])
+         + lin("bench", [(0, "#5b3e28"), (1, "#3a2617")])
+         + lin("steel", [(0, "#d3dbe0"), (.45, "#8e9aa3"), (1, "#5a656c")])
+         + lin("chan", [(0, "#58636a"), (1, "#8a959c")])
+         + lin("maple", [(0, "#efca91"), (1, "#d3a25f")])
+         + lin("paper", [(0, "#f8efdc"), (1, "#e7d8ba")])
+         + rad("lamp", [(0, "#ffc27a"), (1, "#ffc27a00")], cx="50%", cy="0%", r="70%"))
+    b = [rect(0, 0, 600, 800, "url(#wall)")]
+    r = random.Random(11)
+    for row, y in enumerate(range(0, 520, 30)):
+        for x in range(-50 if row % 2 else 0, 600, 96):
+            b.append(rect(x + 2, y + 2, 92, 26, "#3b2c24", 2, f'opacity="{.35 + r.random() * .4:.2f}"'))
+    b.append(rect(0, 0, 600, 520, "url(#lamp)", 0, 'opacity=".45"'))
+    b.append('<path d="M262 40 Q266 12 300 10 Q334 12 338 40 Z" fill="#4d585f"/><ellipse cx="300" cy="42" rx="46" ry="10" fill="#fff4d6" opacity=".9"/>')
+    # title in wood type
+    def block(x, y, s, ch, size):
+        h = s * 1.12
+        return (rect(x, y + 5, s, h, "#8a6236", 6) + rect(x, y, s, h, "url(#maple)", 6, 'filter="url(#k-drop-s)"')
+                + text(x + s / 2, y + h * .74, ch, "Holtwood One SC", size, "#1e140d"))
+    for i, ch in enumerate("WORD"):
+        b.append(block(105 + i * 100, 92, 90, ch, 56))
+    for i, ch in enumerate("CHAIN"):
+        b.append(block(55 + i * 100, 202, 90, ch, 56))
+    b.append(f'<g transform="rotate(-5 300 360)">{rect(196, 322, 208, 62, "#d23a2a", 6, "filter=\"url(#k-drop-s)\"")}'
+             + text(300, 368, "party", "Holtwood One SC", 40, "#fff") + '</g>')
+    # drying line with proofs
+    b.append('<path d="M-10 430 Q300 500 610 430" fill="none" stroke="#cdb48a" stroke-width="4"/>')
+    proofs = [("CAT", "#c45a10", 40), ("TAPE", "#6d3fc4", 178), ("EGGS", "#1a8a3a", 328), ("SNOW", "#1666c4", 470)]
+    for w, col, x in proofs:
+        cx = x + 55
+        t = (cx + 10) / 620
+        y = 430 + 140 * t * (1 - t)
+        rot = math.degrees(math.atan(140 * (1 - 2 * t) / 620))
+        b.append(f'<g transform="translate({cx} {y:.1f}) rotate({rot:.1f})">'
+                 f'{rect(-58, 8, 116, 74, "url(#paper)", 2, "filter=\"url(#k-drop-s)\"")}'
+                 f'{text(0, 58, w, "Holtwood One SC", 25, col)}'
+                 f'{rect(-6, -6, 12, 30, "#e3b578", 3)}{rect(-8, 6, 16, 4, "#9aa4aa", 2)}</g>')
+    # bench + composing stick
+    b.append(rect(0, 600, 600, 200, "url(#bench)"))
+    b.append(rect(0, 600, 600, 6, "#7a5638"))
+    b.append(rect(40, 628, 520, 132, "url(#steel)", 10, 'filter="url(#k-drop)"'))
+    b.append(rect(58, 642, 484, 104, "url(#chan)", 5))
+    b.append(rect(30, 618, 22, 152, "#9aa6ae", 6))
+    for i, ch in enumerate("SNOW"):
+        x = 120 + i * 92
+        b.append(block(x, 650, 84, ch, 52))
+    b.append(f'<rect x="117" y="647" width="90" height="100" rx="8" fill="none" stroke="#ff7a1a" stroke-width="5"/>')
     return svg(d, "".join(b))
 
 

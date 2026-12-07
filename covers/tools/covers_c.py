@@ -58,28 +58,56 @@ def emoji_logic():
 
 
 def escalation():
-    d = (lin("heat", [(0, "#4cc9f0"), (.5, "#ffc857"), (1, "#ef476f")], x2=1, y2=0)
-         + lin("tt", [(0, "#4cc9f0"), (.5, "#ffc857"), (1, "#ef476f")], x2=1, y2=0))
-    b = [rect(0, 0, 600, 800, "#12101f"), '<circle cx="300" cy="420" r="300" fill="#ef476f" opacity=".07" filter="url(#k-glow)"/>']
-    b.append(text(300, 120, "Escalation", "Sora", 86, "url(#tt)", 800))
-    b.append(text(300, 166, "FROM MILD TO WILD", "Inter", 17, "#a69fc9", 800, ls=6))
-    # staircase of cards 1..10 rising
+    import random as _r
+    rr = _r.Random(11)
+    d = (lin("wall", [(0, "#14353a"), (1, "#081a1b")]) + lin("sky", [(0, "#0a1430"), (1, "#2d2c5a")])
+         + lin("tt", [(0, "#ffe3a1"), (1, "#c79432")]) + lin("jade", [(0, "#34856f"), (1, "#123a31")])
+         + lin("riser", [(0, "#e8eef0"), (1, "#8c969c")]) + lin("brass", [(0, "#f3d184"), (.45, "#a8792c"), (.7, "#efc56d"), (1, "#7d5a1d")], x2=1, y2=1)
+         + rad("ivory", [(0, "#fffaf0"), (1, "#d9ccaa")], cy="35%"))
+    b = [rect(0, 0, 600, 800, "url(#wall)")]
+    # arched window onto the night city
+    arch = "M150 760V330A150 150 0 0 1 450 330V760Z"
+    b.append(f'<clipPath id="cwin"><path d="{arch}"/></clipPath><g clip-path="url(#cwin)">{rect(150, 170, 300, 600, "url(#sky)")}')
+    b.append(stars(5, 40, "#fff", 520, (0.8, 1.8), (.3, .9)).replace("<circle", "<circle transform=\"translate(0,0)\""))
+    x = 140
+    while x < 460:
+        bw, bh = rr.uniform(30, 64), rr.uniform(110, 300)
+        b.append(rect(round(x), round(760 - bh), round(bw), round(bh), "#070e1e"))
+        for yy in range(int(760 - bh + 12), 750, 20):
+            for xx in range(int(x + 7), int(x + bw - 7), 14):
+                if rr.random() < .33: b.append(rect(xx, yy, 6, 9, "#f7d27a", 0, 'opacity=".85"'))
+        x += bw + 4
+    b.append("</g>" + f'<path d="{arch}" fill="none" stroke="#1d4a43" stroke-width="12"/>')
+    b.append(rect(0, 730, 600, 70, "#121c1b") + rect(0, 727, 600, 5, "#c3923a"))
+    # escalator: 8 steps rising left to right, numbered coins climbing
+    X0, Y0, SW, SH = 40, 760, 64, 46
+    b.append(f'<path d="M30 700 C25 640 60 600 {X0+40} {Y0-SH-120} L{X0+8*SW} {Y0-9*SH-120} L600 {Y0-9*SH-126}" fill="none" stroke="#111515" stroke-width="13" stroke-linecap="round"/>')
+    for k in range(8):
+        tx, ty = X0 + k * SW, Y0 - (k + 1) * SH
+        b.append(f'<polygon points="{tx},{ty} {tx+SW},{ty} {tx+SW+10},{ty-9} {tx+10},{ty-9}" fill="#eef2f4"/>' + rect(tx, ty, SW, SH, "url(#riser)") + rect(tx, ty, SW, 3, "#f2c94c"))
+    X1, Y1 = X0 + 8 * SW, Y0 - 8 * SH
+    b.append(f'<polygon points="0,{Y0} {X0},{Y0} {X1},{Y1} 600,{Y1} 600,{Y1+80} {X1},{Y1+80} {X0},{Y0+80} 0,{Y0+80}" fill="url(#jade)"/>')
+    b.append(f'<polyline points="0,{Y0+2} {X0},{Y0+2} {X1},{Y1+2} 600,{Y1+2}" fill="none" stroke="#e9c06a" stroke-width="5"/>')
+    teams = ["#2f8de4", "#22a35a", "#f2b51d", "#e6493a"]
+    for i, (k, n) in enumerate([(0, 2), (2, 4), (4, 7), (6, 9)]):
+        cx, cy = X0 + k * SW + SW / 2 + 5, Y0 - (k + 1) * SH - 36
+        b.append(f'<g filter="url(#k-drop-s)"><circle cx="{cx}" cy="{cy}" r="30" fill="url(#ivory)" stroke="{teams[i]}" stroke-width="6"/></g>')
+        b.append(text(cx, cy + 15, n, "Antonio", 42, "#%02x%02x%02x" % tuple(int(int(_mix((n - 1) / 9)[i:i+2], 16) * .72) for i in (1, 3, 5)), 700))
+    # floor-indicator dial
+    cx, cy, R = 420, 326, 120
+    b.append(f'<g filter="url(#k-drop)"><path d="M{cx-R-14} {cy} A{R+14} {R+14} 0 0 1 {cx+R+14} {cy} Z" fill="url(#brass)"/></g>')
+    b.append(f'<path d="M{cx-R} {cy-4} A{R} {R} 0 0 1 {cx+R} {cy-4} Z" fill="#fbf3e2"/>')
+    import math
     for n in range(1, 11):
-        x = 40 + (n - 1) * 52
-        hgt = 40 + n * 32
-        y = 700 - hgt
-        t = (n - 1) / 9
-        col = _mix(t)
-        b.append(f'<g filter="url(#k-drop-s)">{rect(x, y, 46, hgt, col, 10)}</g>' + text(x + 23, y + 34, n, "Sora", 24, "#12101f", 800))
-    b.append(rect(40, 716, 520, 14, "url(#heat)", 7))
-    b.append(text(40, 760, "1 · barely worth mentioning", "Inter", 16, "#4cc9f0", 600, "start"))
-    b.append(text(560, 760, "10 · that escalated", "Inter", 16, "#ef476f", 600, "end"))
-    # speech bubble prompt
-    b.append(f'<g filter="url(#k-drop)">{rect(60, 210, 360, 96, "#f4f1ff", 18)}<polygon points="110,304 150,304 110,336" fill="#f4f1ff"/></g>')
-    b.append(text(240, 250, "“A problem at school…”", "Sora", 22, "#16142a", 700))
-    b.append(text(240, 284, "how bad is YOUR number?", "Inter", 18, "#5a5478", 500, italic=True))
-    b.append(f'<g transform="translate(490 262) rotate(8)" filter="url(#k-drop)">{rect(-46, -62, 92, 124, "#16142a", 12, "stroke=\"#ffc857\" stroke-width=\"4\"")}'
-             + text(0, 22, "7", "Sora", 66, "#ffc857", 800) + "</g>")
+        th = math.radians(180 - (n - 1) * 20)
+        b.append(f'<line x1="{cx+math.cos(th)*(R-16):.1f}" y1="{cy-math.sin(th)*(R-16):.1f}" x2="{cx+math.cos(th)*(R-4):.1f}" y2="{cy-math.sin(th)*(R-4):.1f}" stroke="{_mix((n-1)/9)}" stroke-width="10"/>')
+        b.append(text(round(cx + math.cos(th) * (R - 38)), round(cy - math.sin(th) * (R - 38) + 8), n, "Antonio", 22, "#14201e", 700))
+    th = math.radians(180 - 8 * 20)
+    b.append(f'<line x1="{cx}" y1="{cy-6}" x2="{cx+math.cos(th)*(R-30):.1f}" y2="{cy-6-math.sin(th)*(R-30):.1f}" stroke="#2a1e0c" stroke-width="6" stroke-linecap="round"/>')
+    b.append(f'<circle cx="{cx}" cy="{cy-6}" r="11" fill="url(#brass)" stroke="#5e4214" stroke-width="2"/>')
+    # title
+    b.append(f'<g filter="url(#k-drop)">{text(300, 132, "Escalation", "Antonio", 112, "url(#tt)", 700)}</g>')
+    b.append(text(300, 176, "From mild to wild", "Lexend", 22, "#cfe6de", 500))
     return svg(d, "".join(b))
 
 

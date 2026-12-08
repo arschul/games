@@ -5,7 +5,7 @@ const file = process.argv[2] || path.join(__dirname, '..', 'sentence-auction', '
 let src = fs.readFileSync(file, 'utf8');
 if (file.endsWith('.html')) { const m = src.match(/<script id="data">([\s\S]*?)<\/script>/); if (!m) { console.error('No <script id="data"> block'); process.exit(1); } src = m[1]; }
 const PARAGRAPHS = new Function(src + '\nreturn PARAGRAPHS;')();
-const RULES = { A1: { n: [3, 4], sent: 50, para: 190 }, A2: { n: [3, 4], sent: 60, para: 230 }, B1: { n: [4, 5], sent: 85, para: 400 }, B2: { n: [4, 5], sent: 85, para: 400 } };
+const RULES = { A1: { n: [3, 4], sent: 50, para: 190 }, A2: { n: [3, 4], sent: 60, para: 230 }, B1: { n: [4, 5], sent: 85, para: 400 }, B2: { n: [4, 5], sent: 85, para: 400 }, ITP: { n: [4, 5], sent: 85, para: 400 } };
 const PER_LEVEL = 16;
 const errs = []; let checks = 0;
 const ok = (c, msg) => { checks++; if (!c) errs.push(msg); };
@@ -15,7 +15,7 @@ function wordDiff(a, b) { // tokens that are not shared, counting repeats
   let common = 0; B.forEach(w => { if (cnt[w] > 0) { cnt[w]--; common++; } });
   return (A.length - common) + (B.length - common);
 }
-ok(Object.keys(PARAGRAPHS).join() === 'A1,A2,B1,B2', 'levels must be A1,A2,B1,B2');
+ok(Object.keys(PARAGRAPHS).join() === 'A1,A2,B1,B2,ITP', 'levels must be A1,A2,B1,B2,ITP');
 for (const [L, list] of Object.entries(PARAGRAPHS)) {
   const R = RULES[L]; ok(list.length === PER_LEVEL, `${L}: ${list.length} paragraphs, expected ${PER_LEVEL}`);
   ok(new Set(list.map(p => p.topic)).size === list.length, `${L}: duplicate topic`);

@@ -530,18 +530,39 @@ def top_ten():
 
 
 def top_twenty():
-    d = lin("gold", [(0, "#fff0a8"), (1, "#f0c040")])
-    b = [rect(0, 0, 600, 800, "#0a0a0f"), '<circle cx="300" cy="140" r="240" fill="#f0c040" opacity=".09" filter="url(#k-glow)"/>']
-    b.append(glow_text(300, 160, "RANK IT", "Bebas Neue", 156, "url(#gold)", "#f0c040", ls=10))
-    b.append(text(300, 204, "TOP TWENTY · THE TRIVIA GAME", "DM Sans", 16, "#666688", 700, ls=6))
-    found = {1: "Russia", 2: "Canada", 5: "Brazil", 7: "India", 8: "Argentina", 13: "Mexico", 19: "Peru"}
-    for k in range(20):
-        r, c = divmod(k, 2)
-        x, y = 40 + c * 268, 236 + r * 48
-        f = found.get(k + 1)
-        b.append(rect(x, y, 252, 40, "#1c1c28" if f else "#13131a", 8, f'stroke="{"#4cdb8a" if f else "#2a2a3a"}" stroke-width="2"')
-                 + text(x + 26, y + 28, k + 1, "Bebas Neue", 24, "#f0c040") + text(x + 54, y + 28, f or "· · ·", "DM Sans", 19, "#e8e8f0" if f else "#3a3a50", 700, "start"))
-    b.append(text(300, 762, "“Largest countries in the world”", "DM Sans", 21, "#e8e8f0", 600, italic=True))
+    """Hall of fame at night: mahogany honor roll with gold-leaf names, brass plaque, velvet rope, medals."""
+    d = (lin("wall", [(0, "#2a181c"), (1, "#110b0e")]) + lin("gold", [(0, "#fff0b0"), (.5, "#e0b452"), (1, "#9a6f22")])
+         + lin("plq", [(0, "#f6dc93"), (.5, "#d9ac4a"), (1, "#a77a28")]) + lin("wood", [(0, "#7a3a22"), (.45, "#5a2618"), (1, "#3a160d")])
+         + lin("rope", [(0, "#b3364f"), (1, "#3e0b16")]) + lin("post", [(0, "#8a6420"), (.4, "#f6dc93"), (1, "#6b4a16")], x2=1, y2=0))
+    b = [rect(0, 0, 600, 800, "url(#wall)")]
+    for x in range(0, 600, 120):
+        b.append(rect(x + 116, 0, 4, 800, "#000", extra='opacity=".25"'))
+    b.append('<polygon points="230,0 370,0 560,760 40,760" fill="#ffe6aa" opacity=".07"/>')
+    # brass title plaque
+    b.append(rect(46, 40, 508, 128, "url(#plq)", 12, 'filter="url(#k-drop)"'))
+    for cx, cy in ((62, 56), (538, 56), (62, 152), (538, 152)):
+        b.append(f'<circle cx="{cx}" cy="{cy}" r="6" fill="#8a6420"/>')
+    b.append(text(300, 128, "TOP TWENTY", "Cinzel", 64, "#3b2608", 900))
+    # honor roll board
+    b.append(rect(40, 196, 520, 470, "url(#wood)", 16, 'filter="url(#k-drop)"'))
+    b.append(rect(52, 208, 496, 446, "none", 10, 'stroke="#c8963a" stroke-width="3"'))
+    names = {1: ("Russia", "#ff7a1a", "🦁"), 2: ("Canada", "#2f86ff", "🦊"), 5: ("Brazil", "#1fb36b", "🦉"), 8: ("Argentina", "#ff7a1a", "🦁")}
+    for k in range(10):
+        y = 222 + k * 43
+        b.append(rect(64, y, 472, 36, "#000", 8, 'opacity=".32"'))
+        b.append(f'<circle cx="84" cy="{y+18}" r="14" fill="url(#plq)"/>' + text(84, y + 25, k + 1, "Cinzel", 17, "#3b2608", 900))
+        n = names.get(k + 1)
+        if n:
+            b.append(rect(64, y, 6, 36, n[1], 2))
+            b.append(text(108, y + 27, n[0].upper(), "Cinzel", 24, "url(#gold)", 800, "start"))
+            b.append(f'<circle cx="514" cy="{y+18}" r="15" fill="{n[1]}" stroke="#e6bf5c" stroke-width="3"/>' + emoji(514, y + 25, n[2], 17))
+        else:
+            b.append(rect(108, y + 17, 300, 3, "#000", 1, 'opacity=".55"'))
+    # velvet rope
+    b.append('<path d="M40 690 Q300 760 560 690" fill="none" stroke="url(#rope)" stroke-width="12" stroke-linecap="round"/>')
+    for x in (40, 560):
+        b.append(rect(x - 9, 676, 18, 104, "url(#post)", 5) + f'<circle cx="{x}" cy="676" r="13" fill="url(#post)"/>')
+    b.append(text(300, 764, "Guess the top twenty answers", "Manrope", 22, "#e6cf9c", 700))
     return svg(d, "".join(b))
 
 

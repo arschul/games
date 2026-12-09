@@ -75,40 +75,59 @@ def true_or_false():
 
 
 def ultimate_ttt():
-    b = [rect(0, 0, 600, 800, "#0a0a0f")]
-    b.append(text(300, 70, "★ ULTIMATE ★", "Press Start 2P", 22, "#ffd600"))
-    b.append(text(300, 132, "TIC TAC", "Press Start 2P", 50, "#00e5ff", extra='filter="url(#k-glow-s)"') + text(300, 132, "TIC TAC", "Press Start 2P", 50, "#e6fdff"))
-    b.append(text(300, 196, "TOE", "Press Start 2P", 50, "#ff4081", extra='filter="url(#k-glow-s)"') + text(300, 196, "TOE", "Press Start 2P", 50, "#ffe3ee"))
-    big = 156
-    x0, y0 = (600 - 3 * big - 2 * 12) / 2, 238
-    rr = random.Random(12)
-    claimed = {(0, 0): "X", (1, 1): "O", (2, 0): "X"}
-    for R in range(3):
-        for C in range(3):
-            bx, by = x0 + C * (big + 12), y0 + R * (big + 12)
-            active = (R, C) == (1, 2)
-            b.append(rect(bx, by, big, big, "#12121a", 12, f'stroke="{"#ffd600" if active else "#2a2a3d"}" stroke-width="{4 if active else 2}"'))
-            cl = claimed.get((R, C))
-            cs = big / 3
-            for k in range(1, 3):
-                b.append(f'<line x1="{bx+k*cs}" y1="{by+10}" x2="{bx+k*cs}" y2="{by+big-10}" stroke="#2a2a3d" stroke-width="3"/>'
-                         f'<line x1="{bx+10}" y1="{by+k*cs}" x2="{bx+big-10}" y2="{by+k*cs}" stroke="#2a2a3d" stroke-width="3"/>')
-            for r in range(3):
-                for c in range(3):
-                    v = rr.choice(["X", "O", "", "", ""])
-                    cx, cy = bx + c * cs + cs/2, by + r * cs + cs/2
-                    if v == "X":
-                        b.append(f'<path d="M{cx-12} {cy-12} L{cx+12} {cy+12} M{cx+12} {cy-12} L{cx-12} {cy+12}" stroke="#00e5ff" stroke-width="5" stroke-linecap="round" opacity="{.35 if cl else 1}"/>')
-                    elif v == "O":
-                        b.append(f'<circle cx="{cx}" cy="{cy}" r="13" fill="none" stroke="#ff4081" stroke-width="5" opacity="{.35 if cl else 1}"/>')
-            if cl == "X":
-                b.append(f'<path d="M{bx+30} {by+30} L{bx+big-30} {by+big-30} M{bx+big-30} {by+30} L{bx+30} {by+big-30}" stroke="#00e5ff" stroke-width="16" stroke-linecap="round" filter="url(#k-glow-s)"/>'
-                         f'<path d="M{bx+30} {by+30} L{bx+big-30} {by+big-30} M{bx+big-30} {by+30} L{bx+30} {by+big-30}" stroke="#d9fbff" stroke-width="8" stroke-linecap="round"/>')
-            elif cl == "O":
-                b.append(f'<circle cx="{bx+big/2}" cy="{by+big/2}" r="52" fill="none" stroke="#ff4081" stroke-width="16" filter="url(#k-glow-s)"/>'
-                         f'<circle cx="{bx+big/2}" cy="{by+big/2}" r="52" fill="none" stroke="#ffe3ee" stroke-width="8"/>')
-    b.append(text(300, 778, "CLASSIC · ULTIMATE · GAUNTLET", "Press Start 2P", 12, "#7c7caa"))
-    return svg("", "".join(b))
+    # Beach boardwalk at sunset: teak table, raked sand tray, lacquered wooden tokens, a rope across the winning line.
+    d = (lin("tt-sky", [(0, "#1d2147"), (.55, "#5a3a6e"), (1, "#f0884a")]) + lin("tt-sea", [(0, "#c86a4c"), (.35, "#2b3f72"), (1, "#2b3f72")])
+         + lin("tt-teak", [(0, "#7c4a28"), (.6, "#5a321a"), (1, "#4a2914")]) + lin("tt-sand", [(0, "#efdab0"), (1, "#dcbf88")])
+         + rad("tt-sun", [(0, "rgba(255,170,90,.7)"), (1, "rgba(255,170,90,0)")], "50%", "50%", "50%")
+         + rad("tt-x", [(0, "#ffb08a"), (.35, "#ff6a2b"), (1, "#8a3410")], "38%", "30%", "80%")
+         + rad("tt-o", [(0, "#9cc8ff"), (.35, "#2f8cff"), (1, "#123f80")], "38%", "30%", "80%"))
+    b = [rect(0, 0, 600, 800, "url(#tt-sky)"), stars(31, 50, "#fff", 300),
+         '<circle cx="300" cy="372" r="230" fill="url(#tt-sun)"/><circle cx="300" cy="372" r="70" fill="#ffb35c"/>',
+         rect(0, 372, 600, 200, "url(#tt-sea)")]
+    rr = random.Random(5)
+    for _ in range(22):
+        y = 380 + rr.random() * 150; w = 20 + rr.random() * 70; x = 300 + (rr.random() - .5) * (160 + (y - 372) * 2)
+        b.append(rect(x - w / 2, y, w, 3, "rgba(255,190,130,.5)", 1.5))
+    b.append('<path d="M0 560 Q300 540 600 556 V800 H0Z" fill="#b98d5e"/>')
+    b.append(text(300, 112, "Tic Tac Toe", "Passion One", 104, "#f6ecd6", extra='stroke="#3a1c0a" stroke-width="10" paint-order="stroke" filter="url(#k-drop)"'))
+    b.append(text(300, 162, "on the boardwalk", "Plus Jakarta Sans", 26, "#ffe1c2", 800))
+    # table
+    tx, ty, ts = 90, 220, 420
+    b.append(rect(tx, ty + 14, ts, ts, "#2e180a", 26))
+    b.append(rect(tx, ty, ts, ts, "url(#tt-teak)", 26, 'filter="url(#k-drop)"'))
+    for k in range(0, ts, 9):
+        b.append(f'<line x1="{tx + 6}" y1="{ty + k}" x2="{tx + ts - 6}" y2="{ty + k + 3}" stroke="rgba(0,0,0,.08)" stroke-width="1.5"/>')
+    sx, sy, ss = tx + 24, ty + 24, ts - 48
+    b.append(rect(sx, sy, ss, ss, "url(#tt-sand)", 10))
+    for k in range(0, int(ss), 7):
+        b.append(f'<line x1="{sx}" y1="{sy + k}" x2="{sx + ss}" y2="{sy + k}" stroke="rgba(120,85,45,.12)" stroke-width="1"/>')
+    c = ss / 3
+    for k in (1, 2):
+        for (x1, y1, x2, y2) in [(sx + k * c, sy + 16, sx + k * c, sy + ss - 16), (sx + 16, sy + k * c, sx + ss - 16, sy + k * c)]:
+            b.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="rgba(100,70,35,.6)" stroke-width="7" stroke-linecap="round"/>'
+                     f'<line x1="{x1 + 2}" y1="{y1 + 2}" x2="{x2 + 2}" y2="{y2 + 2}" stroke="rgba(255,246,222,.6)" stroke-width="2.5" stroke-linecap="round"/>')
+    board = {0: "O", 2: "X", 3: "X", 4: "X", 5: "X", 6: "O", 8: "O"}
+    for i, v in board.items():
+        cx, cy = sx + (i % 3) * c + c / 2, sy + (i // 3) * c + c / 2
+        edge = "#7a2a0a" if v == "X" else "#0e3266"
+        b.append(f'<circle cx="{cx}" cy="{cy + 5}" r="44" fill="{edge}"/><circle cx="{cx}" cy="{cy}" r="44" fill="url(#tt-{v.lower()})" filter="url(#k-drop-s)"/>'
+                 f'<ellipse cx="{cx - 13}" cy="{cy - 16}" rx="16" ry="9" fill="rgba(255,255,255,.35)"/>')
+        if v == "X":
+            b.append(f'<path d="M{cx - 18} {cy - 18} L{cx + 18} {cy + 18} M{cx + 18} {cy - 18} L{cx - 18} {cy + 18}" stroke="#f6ecd6" stroke-width="10" stroke-linecap="round"/>')
+        else:
+            b.append(f'<circle cx="{cx}" cy="{cy}" r="17" fill="none" stroke="#f6ecd6" stroke-width="8"/>')
+    ry = sy + c * 1.5
+    b.append(f'<line x1="{sx + 10}" y1="{ry + 5}" x2="{sx + ss - 10}" y2="{ry + 5}" stroke="rgba(0,0,0,.3)" stroke-width="14" stroke-linecap="round"/>'
+             f'<line x1="{sx + 10}" y1="{ry}" x2="{sx + ss - 10}" y2="{ry}" stroke="#d9b67a" stroke-width="13" stroke-linecap="round"/>'
+             f'<line x1="{sx + 10}" y1="{ry}" x2="{sx + ss - 10}" y2="{ry}" stroke="#8a6a3a" stroke-width="13" stroke-dasharray="5 8"/>'
+             f'<circle cx="{sx + 10}" cy="{ry}" r="10" fill="#ff6a2b" stroke="#fff6e0" stroke-width="3"/><circle cx="{sx + ss - 10}" cy="{ry}" r="10" fill="#ff6a2b" stroke="#fff6e0" stroke-width="3"/>')
+    # pennant
+    px, py = tx + ts - 6, ty - 70
+    b.append(f'<rect x="{px}" y="{py}" width="7" height="110" rx="3" fill="#c9a46a"/>'
+             f'<path d="M{px + 7} {py + 4} L{px + 78} {py + 14} L{px + 60} {py + 34} L{px + 78} {py + 54} L{px + 7} {py + 58} Z" fill="#ff6a2b" filter="url(#k-drop-s)"/>')
+    b.append(emoji(px + 34, py + 41, "\U0001F980", 26))
+    b.append(text(300, 740, "Classic, Ultimate and Gobble Up", "Plus Jakarta Sans", 24, "#fff1dc", 800, extra='stroke="#5a3a1c" stroke-width="5" paint-order="stroke"'))
+    return svg(d, "".join(b))
 
 
 def unscramble():

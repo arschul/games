@@ -462,30 +462,51 @@ def problem_solvers():
 
 
 def question_mark():
-    d = lin("bg", [(0, "#1a1342"), (1, "#3b1f8a")]) + lin("beam", [(0, "#ffffff"), (1, "#ffffff")])
-    b = [rect(0, 0, 600, 800, "url(#bg)")]
-    b.append('<polygon points="60,0 120,0 320,800 -60,800" fill="#fff" opacity=".06"/><polygon points="480,0 540,0 660,800 280,800" fill="#fff" opacity=".06"/>')
-    for k in range(20):
-        b.append(f'<circle cx="{15+k*30}" cy="14" r="5" fill="#ffcc33" opacity="{.9 if k%2 else .45}"/>')
-    b.append(rect(70, 66, 100, 100, "#ffcc33", 18, 'stroke="#2a1d00" stroke-width="4"') + text(120, 146, "?", "Bungee", 84, "#1b1440"))
-    b.append(text(196, 112, "QUESTION", "Bungee", 50, "#fbf8ff", anchor="start"))
-    b.append(text(196, 166, "MARK", "Bungee", 50, "#ffcc33", anchor="start"))
-    b.append(text(300, 214, "FLIP A WORD. GUESS THE QUESTION.", "Outfit", 18, "#d9d3f2", 700, ls=3))
-    words = [("What", True), ("is", False), ("the", True), ("capital", False), ("of", True), ("Brazil", False), ("?", True)]
-    y = 270
-    x = 54
-    layout = [(54, 270, 150), (216, 270, 100), (328, 270, 120), (54, 380, 220), (286, 380, 100), (398, 380, 150), (240, 490, 120)]
-    for k, ((w, shown), (x, y, wd)) in enumerate(zip(words, layout)):
-        if shown:
-            b.append(f'<g filter="url(#k-drop-s)">{rect(x, y, wd, 88, "#fbf8ff", 14, "stroke=\"#ffcc33\" stroke-width=\"4\"")}</g>'
-                     + text(x + wd/2, y + 58, w, "Outfit", 38, "#1b1440", 800))
-        else:
-            b.append(f'<g filter="url(#k-drop-s)">{rect(x, y, wd, 88, "#4a3bc4", 14, "stroke=\"#8a7cf0\" stroke-width=\"3\"")}</g>'
-                     + text(x + wd/2, y + 60, k + 1, "Bungee", 42, "#fbf8ff"))
-    b.append(text(300, 660, "“Brasília!”", "Outfit", 44, "#2fd27a", 800, italic=True))
-    b.append(footer("TEAMS · CALL A NUMBER · ONE POINT", "Outfit", "#ffcc33", 14, 4, 770, 800))
+    # Library card catalog after hours: oak drawers with brass label frames, typed index cards, lamp glow.
+    d = (lin("qm-wall", [(0, "#17130f"), (1, "#2a2018")]) + lin("qm-oak", [(0, "#b07a44"), (.55, "#90602f"), (1, "#764b22")])
+         + lin("qm-brass", [(0, "#f7e3a4"), (.3, "#d9b45c"), (.7, "#b88d34"), (1, "#8a6420")])
+         + rad("qm-glow", [(0, "rgba(255,196,110,.45)"), (1, "rgba(255,196,110,0)")], "50%", "45%", "60%"))
+    b = [rect(0, 0, 600, 800, "url(#qm-wall)")]
+    rr = random.Random(9)
+    for x0 in (0, 520):
+        b.append(rect(x0, 0, 80, 800, "#3a2616"))
+        for y in range(40, 800, 130):
+            x = x0 + 6
+            while x < x0 + 74:
+                bw = 8 + rr.random() * 9; bh = 70 + rr.random() * 40
+                b.append(rect(x, y + 110 - bh, bw, bh, rr.choice(["#5b2a22", "#2f4a3a", "#3a3456", "#7a5a2a"]), 1.5))
+                x += bw + 1.5
+            b.append(rect(x0, y + 110, 80, 8, "rgba(0,0,0,.4)"))
+    b.append(rect(0, 0, 600, 800, "url(#qm-glow)"))
+    b.append(text(300, 118, "Question Mark", "Fjalla One", 84, "#f4e8d0", extra='filter="url(#k-drop)"'))
+    b.append(text(300, 164, "open a drawer, guess the answer", "Karla", 24, "#e2bf62", 800))
+    cx0, cy0, cw, ch = 70, 210, 460, 430
+    b.append(rect(cx0, cy0 + 14, cw, ch, "#2c1a0b", 14))
+    b.append(rect(cx0, cy0, cw, ch, "url(#qm-oak)", 14, 'filter="url(#k-drop)"'))
+    b.append(rect(cx0 + 130, cy0 + 14, 200, 40, "url(#qm-brass)", 6) + rect(cx0 + 146, cy0 + 20, 168, 28, "#f3ecd8", 3)
+             + text(300, cy0 + 42, "Geography", "Fjalla One", 22, "#2b2117"))
+    words = {1: "is", 4: "ocean?"}
+    dw, dh, gx, gy = 128, 100, 16, 18
+    k = 0
+    for r in range(3):
+        for c in range(3):
+            x = cx0 + 22 + c * (dw + gx); y = cy0 + 74 + r * (dh + gy)
+            if k in words:
+                b.append(f'<g transform="rotate({(-2 if k == 1 else 1.5)} {x + dw/2} {y + dh/2})">' + rect(x - 3, y - 3, dw + 6, dh + 6, "#f3ecd8", 3, 'filter="url(#k-drop-s)"')
+                         + f'<line x1="{x}" y1="{y + 26}" x2="{x + dw}" y2="{y + 26}" stroke="#d1352b" stroke-width="1.5"/>'
+                         + "".join(f'<line x1="{x}" y1="{y + 26 + 16 * m}" x2="{x + dw}" y2="{y + 26 + 16 * m}" stroke="rgba(70,120,190,.3)" stroke-width="1"/>' for m in range(1, 5))
+                         + text(x + 10, y + 18, str(k + 1), "Courier Prime", 14, "#d1352b", 700, "start")
+                         + text(x + dw / 2, y + 66, words[k], "Courier Prime", 30 if len(words[k]) < 4 else 26, "#1d1813", 700) + '</g>')
+            else:
+                b.append(rect(x, y + 5, dw, dh, "#3e2510", 7) + rect(x, y, dw, dh, "url(#qm-oak)", 7, 'stroke="rgba(0,0,0,.25)" stroke-width="2"')
+                         + rect(x + 30, y + 16, dw - 60, 40, "url(#qm-brass)", 4) + rect(x + 36, y + 21, dw - 72, 30, "#f3ecd8", 2)
+                         + text(x + dw / 2, y + 45, str(k + 1), "Fjalla One", 26, "#2b2117")
+                         + f'<path d="M{x + 44} {y + 68} h40 a20 14 0 0 1 -40 0z" fill="url(#qm-brass)"/>')
+            k += 1
+    b.append(f'<g transform="rotate(-9 440 660)">' + rect(330, 615, 230, 84, "rgba(250,242,226,.92)", 10, 'stroke="#2e9e5b" stroke-width="6"')
+             + rect(338, 623, 214, 68, "none", 6, 'stroke="#2e9e5b" stroke-width="2"') + text(445, 676, "Solved", "Fjalla One", 52, "#2e9e5b") + '</g>')
+    b.append(text(300, 760, "Call a number. Open a drawer.", "Karla", 24, "#f4e8d0", 800))
     return svg(d, "".join(b))
-
 
 def record_breaker():
     d = (lin("rbsky", [(0, "#0b0a20"), (.6, "#1d1645"), (1, "#4b2a58")]) + lin("rbpost", [(0, "#c9b38a"), (.35, "#f6ead0"), (1, "#d8c49a")], 1, 0)

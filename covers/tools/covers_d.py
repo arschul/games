@@ -146,27 +146,64 @@ def linking_park():
 
 
 def mastermind():
-    d = rad("bg", [(0, "#2a1a5a"), (1, "#0e0a1f")], cy="30%")
-    b = [rect(0, 0, 600, 800, "url(#bg)"), '<circle cx="120" cy="680" r="160" fill="#7c3aed" opacity=".2" filter="url(#k-glow)"/>']
-    b.append(emoji(118, 120, "🎯", 60) + text(160, 140, "Mastermind", "Montserrat", 66, "#f4f0ff", 900, "start"))
-    b.append(text(300, 186, "CRACK THE SECRET COLOR CODE", "Open Sans", 16, "#a99bd6", 700, ls=4))
-    pal = ["#ef4444", "#3b82f6", "#22c55e", "#facc15", "#a855f7", "#f97316"]
-    rows = [[0, 1, 2, 3], [1, 0, 4, 3], [5, 0, 3, 1], [2, 0, 3, 1], [3, 0, 2, 1]]
-    fb = [(1, 2), (0, 3), (1, 2), (2, 2), (4, 0)]
-    b.append(f'<g filter="url(#k-drop)">{rect(90, 214, 420, 540, "#5b3a1e", 26, "stroke=\"#2a1608\" stroke-width=\"5\"")}</g>')
-    b.append(rect(110, 230, 380, 72, "#2a1608", 14))
-    for k in range(4):
-        b.append(f'<circle cx="{170+k*72}" cy="266" r="24" fill="#4a2e18"/>' + text(170 + k * 72, 276, "?", "Montserrat", 26, "#e8c99a", 900))
+    # Vault restyle (Dec 2026): riveted steel wall, vault-door rings, oak tray of cut gems, brass shutter, gold/white key pegs.
+    import math
+    d = (lin("wall", [(0, "#26303a"), (1, "#0d1217")]) + lin("oak", [(0, "#5c3b22"), (.55, "#422817"), (1, "#33200f")])
+         + lin("brass", [(0, "#f0d27e"), (.55, "#c49b3e"), (1, "#8f6b23")])
+         + rad("hole", [(0, "#080402"), (.7, "#1b1008"), (1, "#2c1b0f")], cy="42%"))
+    b = [rect(0, 0, 600, 800, "url(#wall)")]
+    for y in range(0, 800, 150):
+        for x in range(0, 600, 200):
+            b.append(rect(x + 4, y + 4, 192, 142, "#2c3640", 5) + "".join(
+                f'<circle cx="{x+px}" cy="{y+py}" r="4" fill="#5d6b78"/>' for px, py in [(16, 16), (184, 16), (16, 134), (184, 134)]))
+    b.append('<g transform="translate(300 470)" opacity=".75"><circle r="330" fill="#2f3943"/>'
+             + "".join(f'<circle cx="{math.cos(a/24*6.283)*305:.1f}" cy="{math.sin(a/24*6.283)*305:.1f}" r="10" fill="#66737f"/>' for a in range(24))
+             + '<circle r="280" fill="none" stroke="#0e1317" stroke-width="8"/><circle r="230" fill="none" stroke="#0e1317" stroke-opacity=".5" stroke-width="6"/></g>')
+    # title plate
+    b.append(f'<g filter="url(#k-drop)">{rect(46, 40, 508, 110, "url(#brass)", 10)}</g>')
+    b.append(text(300, 118, "Mastermind", "Alfa Slab One", 70, "#3a2808"))
+    b.append(text(300, 196, "Crack the secret gem code", "Instrument Sans", 26, "#e9edf1", 700))
+    # oak tray
+    b.append(f'<g filter="url(#k-drop)">{rect(70, 230, 460, 530, "url(#oak)", 26, "stroke=\"#22150a\" stroke-width=\"5\"")}</g>')
+    for gx in range(80, 530, 9):
+        b.append(f'<path d="M{gx} 236 V754" stroke="#000" stroke-opacity=".07" stroke-width="1.5"/>')
+    b.append(rect(96, 254, 408, 70, "#160c06", 12))
+    b.append(f'<g filter="url(#k-drop-s)">{rect(96, 254, 408, 58, "url(#brass)", 12)}</g>')
+    for yy in range(260, 310, 8):
+        b.append(f'<path d="M100 {yy} H500" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>')
+    b.append('<circle cx="300" cy="278" r="9" fill="#2a1b06"/><path d="M296 282 L304 282 L307 298 L293 298 Z" fill="#2a1b06"/>')
+    pal = ["#e8283c", "#f7841a", "#f6d21c", "#1fb85a", "#2a6cf0", "#9b4cf0"]
+    def gem(cx, cy, c, r=24):
+        col = pal[c]
+        shp = {
+            0: f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{col}"/>',
+            1: rect(cx - r * .86, cy - r * .86, r * 1.72, r * 1.72, col, r * .35),
+            2: f'<polygon points="{cx},{cy-r} {cx+r},{cy+r*.8} {cx-r},{cy+r*.8}" fill="{col}"/>',
+            3: '<polygon points="' + " ".join(f"{cx+math.cos(a*1.0472)*r:.1f},{cy+math.sin(a*1.0472)*r:.1f}" for a in range(6)) + f'" fill="{col}"/>',
+            4: f'<polygon points="{cx},{cy-r} {cx+r},{cy} {cx},{cy+r} {cx-r},{cy}" fill="{col}"/>',
+            5: '<polygon points="' + " ".join(f"{cx+math.cos(-1.5708+a*0.6283)*(r if a%2==0 else r*.45):.1f},{cy+math.sin(-1.5708+a*0.6283)*(r if a%2==0 else r*.45):.1f}" for a in range(10)) + f'" fill="{col}"/>',
+        }[c]
+        return (f'<g filter="url(#k-drop-s)">{shp}</g><circle cx="{cx-r*.3}" cy="{cy-r*.35}" r="{r*.25}" fill="#fff" opacity=".6"/>'
+                f'<circle cx="{cx}" cy="{cy}" r="{r*.32}" fill="#fff" opacity=".18"/>')
+    rows = [[0, 1, 2, 3], [4, 0, 5, 3], [3, 0, 2, 4], [2, 0, 3, 1], [3, 0, 2, 1]]
+    fb = [(1, 2), (1, 1), (2, 1), (3, 0), (4, 0)]
     for r, row in enumerate(rows):
-        y = 350 + r * 84
+        y = 370 + r * 82
+        if r == 4:
+            b.append(rect(90, y - 36, 420, 72, "#e5484d", 14, 'fill-opacity=".22" stroke="#ff8a8e" stroke-width="3"'))
         for c, p in enumerate(row):
-            b.append(f'<circle cx="{170+c*72}" cy="{y}" r="25" fill="{pal[p]}" stroke="#2a1608" stroke-width="3"/>'
-                     f'<circle cx="{164+c*72}" cy="{y-8}" r="7" fill="#fff" opacity=".45"/>')
+            x = 150 + c * 70
+            b.append(f'<circle cx="{x}" cy="{y}" r="28" fill="url(#hole)"/>' + gem(x, y, p))
         blk, wht = fb[r]
-        pegs = ["#111"] * blk + ["#fff"] * wht + ["#3a2210"] * (4 - blk - wht)
-        for i, col in enumerate(pegs):
-            px, py = 440 + (i % 2) * 22, y - 11 + (i // 2) * 22
-            b.append(f'<circle cx="{px}" cy="{py}" r="8" fill="{col}" stroke="#2a1608" stroke-width="2"/>')
+        b.append(rect(418, y - 30, 66, 60, "#000", 9, 'fill-opacity=".28"'))
+        for i in range(4):
+            px, py = 437 + (i % 2) * 28, y - 13 + (i // 2) * 26
+            if i < blk:
+                b.append(f'<circle cx="{px}" cy="{py}" r="10" fill="#f2c84c" stroke="#5c3f0a" stroke-width="2"/><circle cx="{px-3}" cy="{py-3}" r="3" fill="#fff7cc"/>')
+            elif i < blk + wht:
+                b.append(f'<circle cx="{px}" cy="{py}" r="9" fill="none" stroke="#f4f1ea" stroke-width="5"/>')
+            else:
+                b.append(f'<circle cx="{px}" cy="{py}" r="9" fill="#120a05"/>')
     return svg(d, "".join(b))
 
 

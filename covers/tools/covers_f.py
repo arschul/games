@@ -55,22 +55,39 @@ def trivia_badges():
 
 
 def true_or_false():
-    d = lin("tt", [(0, "#00e5a0"), (1, "#4cc9f0")], x2=1, y2=0) + lin("ff", [(0, "#ff8c00"), (1, "#ff4b6e")], x2=1, y2=0)
-    b = [rect(0, 0, 600, 800, "#0d0d1a"), '<circle cx="80" cy="200" r="220" fill="#00e5a0" opacity=".12" filter="url(#k-glow)"/>',
-         '<circle cx="520" cy="200" r="220" fill="#ff4b6e" opacity=".12" filter="url(#k-glow)"/>']
-    b.append(text(300, 120, 'TRUE <tspan fill="#cfd2ea" font-size="70">OR</tspan>', "Bebas Neue", 120, "url(#tt)", ls=6))
-    b.append(text(300, 232, "FALSE", "Bebas Neue", 120, "url(#ff)", ls=10))
-    b.append(text(300, 270, "HOT SEAT &amp; BETTING", "Nunito", 18, "#8a8cb8", 900, ls=6))
-    b.append(f'<g filter="url(#k-drop)">{rect(50, 308, 500, 190, "#1e1e35", 22, "stroke=\"#2e2e55\" stroke-width=\"3\"")}</g>')
-    b.append(text(300, 360, "FACT OR FAKE?", "Nunito", 15, "#ffd700", 900, ls=4))
-    b.append(text(300, 412, "An octopus has", "Nunito", 34, "#f4f5fb", 800) + text(300, 456, "three hearts.", "Nunito", 34, "#f4f5fb", 800))
-    b.append(rect(50, 530, 240, 96, "#00a06f", 20, 'stroke="#00e5a0" stroke-width="4"') + text(170, 594, "TRUE", "Bebas Neue", 58, "#fff", ls=4))
-    b.append(rect(310, 530, 240, 96, "#b0193a", 20, 'stroke="#ff4b6e" stroke-width="4"') + text(430, 594, "FALSE", "Bebas Neue", 58, "#fff", ls=4))
-    for k in range(5):
-        b.append(f'<ellipse cx="200" cy="{720 - k*10}" rx="46" ry="14" fill="#ffd700" stroke="#b8860b" stroke-width="3"/>')
+    # Night fact-check desk: mahogany, green leather blotter, a typed fact slip, a red/green rubber stamp, brass coins.
+    d = (lin("tf-mah", [(0, "#5a2418"), (.6, "#3d160e"), (1, "#250b06")]) + rad("tf-lamp", [(0, "rgba(255,200,110,.38)"), (1, "rgba(255,200,110,0)")], "50%", "40%", "60%")
+         + rad("tf-blot", [(0, "#24574a"), (1, "#173a31")], "50%", "35%", "80%") + lin("tf-paper", [(0, "#f4ecd8"), (1, "#e6d9bb")])
+         + rad("tf-coin", [(0, "#f2d68a"), (.55, "#c79a3b"), (1, "#7a5a1c")], "35%", "30%", "75%")
+         + rad("tf-tokA", [(0, "#ff9a9a"), (.5, "#e5484d"), (1, "#7a1a1d")], "40%", "30%", "80%")
+         + rad("tf-tokB", [(0, "#9cc4ff"), (.5, "#2f7cf6"), (1, "#123f80")], "40%", "30%", "80%"))
+    b = [rect(0, 0, 600, 800, "url(#tf-mah)")]
+    rr = random.Random(9)
+    for k in range(0, 800, 7):
+        b.append(f'<rect x="0" y="{k}" width="600" height="{1 + rr.random() * 2:.1f}" fill="rgba(0,0,0,{.04 + rr.random() * .06:.2f})"/>')
+    b.append(rect(0, 0, 600, 800, "url(#tf-lamp)"))
+    b.append(text(300, 112, "True or", "Abril Fatface", 92, "#f3e6c9", extra='filter="url(#k-drop)"'))
+    b.append(text(300, 204, "False", "Abril Fatface", 104, "#f3e6c9", extra='filter="url(#k-drop)"'))
+    b.append(rect(34, 236, 532, 470, "url(#tf-blot)", 10, 'filter="url(#k-drop)" stroke="rgba(199,154,59,.55)" stroke-width="3"'))
+    # fact slip
+    b.append('<g transform="rotate(-2 300 420)" filter="url(#k-drop)">' + rect(66, 268, 468, 300, "url(#tf-paper)", 4)
+             + '<line x1="110" y1="330" x2="500" y2="330" stroke="rgba(200,35,44,.55)" stroke-width="3"/>'
+             + text(132, 318, "Fact no. 3", "Courier Prime", 22, "#5a4f3d", 700, anchor="start")
+             + text(300, 392, "An octopus has", "Courier Prime", 40, "#1d1a16", 700)
+             + text(300, 440, "three hearts.", "Courier Prime", 40, "#1d1a16", 700)
+             + '<g transform="rotate(-9 388 512)">' + rect(282, 470, 212, 82, "none", 10, 'stroke="#1f8a4c" stroke-width="6"')
+             + rect(290, 478, 196, 66, "none", 6, 'stroke="#1f8a4c" stroke-width="2.5"')
+             + text(388, 530, "True", "Abril Fatface", 60, "#1f8a4c") + '</g></g>')
+    b.append('<rect x="88" y="250" width="22" height="64" rx="11" fill="none" stroke="#9aa3ab" stroke-width="5" transform="rotate(-2 300 420)"/>')
+    # coins and team tokens
+    for k in range(6):
+        b.append(f'<ellipse cx="150" cy="{668 - k * 11}" rx="44" ry="15" fill="url(#tf-coin)" stroke="#5a4210" stroke-width="2.5"/>')
     for k in range(3):
-        b.append(f'<ellipse cx="300" cy="{720 - k*10}" rx="46" ry="14" fill="#ff8c00" stroke="#b35c00" stroke-width="3"/>')
-    b.append(text(420, 720, "BET ×2", "Bebas Neue", 46, "#ffd700", ls=4))
+        b.append(f'<ellipse cx="256" cy="{668 - k * 11}" rx="44" ry="15" fill="url(#tf-coin)" stroke="#5a4210" stroke-width="2.5"/>')
+    b.append('<circle cx="396" cy="642" r="40" fill="url(#tf-tokA)" filter="url(#k-drop-s)"/>' + emoji(396, 658, "🦊", 44))
+    b.append('<circle cx="490" cy="642" r="40" fill="url(#tf-tokB)" filter="url(#k-drop-s)"/>' + emoji(490, 658, "🦈", 44))
+    b.append('<g transform="rotate(-6 470 580)">' + rect(418, 560, 104, 38, "#e0662a", 8) + text(470, 588, "×3", "Abril Fatface", 30, "#fff") + '</g>')
+    b.append(text(300, 760, "Bet on the facts", "Archivo", 28, "#f2d68a", 800))
     return svg(d, "".join(b))
 
 

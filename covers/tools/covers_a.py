@@ -123,51 +123,91 @@ def beam_of_ra():
 
 # ------------------------------------------------------------------ Jeopardy
 def jeopardy():
-    defs = '''
-    <radialGradient id="bg" cx="50%" cy="0%" r="110%">
-      <stop offset="0" stop-color="#1a3fff"/><stop offset=".45" stop-color="#0a1fd4"/><stop offset="1" stop-color="#04083a"/>
-    </radialGradient>
-    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0d1fb8"/><stop offset="1" stop-color="#060e8a"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff3a6"/><stop offset=".45" stop-color="#ffcc00"/><stop offset="1" stop-color="#c9a000"/>
-    </linearGradient>
-    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="sh"><feDropShadow dx="0" dy="5" stdDeviation="0" flood-color="#020430" flood-opacity="1"/></filter>
-    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
-    '''
-    b = ['<rect width="600" height="800" fill="url(#bg)"/>']
-    # spotlights
-    b.append('<polygon points="120,0 170,0 330,800 -40,800" fill="url(#beam)"/>')
-    b.append('<polygon points="430,0 480,0 640,800 270,800" fill="url(#beam)"/>')
+    """1970s TV studio: chase-light monitor wall of blue phosphor tiles, walnut lecterns, crimson curtains."""
+    defs = (
+        '<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241640"/><stop offset="1" stop-color="#07050d"/></linearGradient>'
+        '<linearGradient id="fold" x1="0" y1="0" x2="22" y2="0" gradientUnits="userSpaceOnUse" spreadMethod="repeat"><stop offset="0" stop-color="#2a0410"/><stop offset=".45" stop-color="#8a1530"/><stop offset=".7" stop-color="#8a1530"/><stop offset="1" stop-color="#2a0410"/></linearGradient>'
+        '<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d6" stop-opacity=".3"/><stop offset="1" stop-color="#fff3d6" stop-opacity="0"/></linearGradient>'
+        '<linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f4f8"/><stop offset=".35" stop-color="#a9b0bc"/><stop offset=".62" stop-color="#d6dbe2"/><stop offset="1" stop-color="#787f8c"/></linearGradient>'
+        '<radialGradient id="glass" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#3d66ff"/><stop offset=".55" stop-color="#1a3be0"/><stop offset="1" stop-color="#08135e"/></radialGradient>'
+        '<radialGradient id="hglass" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2a46c8"/><stop offset=".6" stop-color="#14268f"/><stop offset="1" stop-color="#091352"/></radialGradient>'
+        '<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#ffc93c"/><stop offset="1" stop-color="#d89a10"/></linearGradient>'
+        '<linearGradient id="walnut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#80502a"/><stop offset=".7" stop-color="#4b2a13"/><stop offset="1" stop-color="#371e0c"/></linearGradient>'
+        '<linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".55" stop-color="#d29a22"/><stop offset="1" stop-color="#7a5208"/></linearGradient>'
+        '<pattern id="grain" width="9" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(1)"><rect width="3" height="40" fill="#000" opacity=".1"/></pattern>'
+        '<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>'
+        '<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>'
+        '<filter id="drop" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".55"/></filter>'
+    )
+    b = ['<rect width="600" height="800" fill="url(#wall)"/>']
+    for x in (110, 300, 490):
+        b.append(f'<polygon points="{x-14},0 {x+14},0 {x+190},800 {x-190},800" fill="url(#beam)"/>')
+    b.append('<rect y="610" width="600" height="190" fill="#0c0814"/>')
+    # curtains + valance
+    b.append('<rect x="0" y="0" width="46" height="800" fill="url(#fold)"/><rect x="554" y="0" width="46" height="800" fill="url(#fold)"/>')
+    sc = 'M0 0 L600 0 L600 26' + ''.join(f' Q{x-30} 62 {x-60} 26' for x in range(600, 0, -60)) + ' Z'
+    b.append(f'<path d="{sc}" fill="url(#fold)"/><path d="{sc}" fill="#000" opacity=".25"/><rect width="600" height="6" fill="#d29a22"/>')
     # title
-    b.append('<text x="300" y="138" text-anchor="middle" font-family="Anton" font-size="104" fill="#ffcc00" opacity=".55" filter="url(#glow)" letter-spacing="2">JEOPARDY!</text>')
-    b.append('<text x="300" y="138" text-anchor="middle" font-family="Anton" font-size="104" fill="url(#gold)" '
-             'stroke="#020430" stroke-width="5" paint-order="stroke" filter="url(#sh)" letter-spacing="2">JEOPARDY!</text>')
-    b.append('<text x="300" y="182" text-anchor="middle" font-family="Oswald" font-weight="500" font-size="19" letter-spacing="7" fill="#aabfff">THE ULTIMATE CLASSROOM EDITION</text>')
-    # board
-    cats = ["ANIMALS", "FLAGS", "VERBS", "FOOD", "WORLD"]
-    x0, y0, w, gap = 34, 222, 100, 6
-    hh, rh = 64, 88
-    b.append(f'<rect x="{x0-10}" y="{y0-10}" width="{5*w+4*gap+20}" height="{hh+5*rh+5*gap+20}" rx="8" fill="#020430"/>')
-    taken = {(1, 0), (3, 2), (0, 3), (4, 1), (2, 4)}
+    b.append('<text x="300" y="150" text-anchor="middle" font-family="Righteous" font-size="96" fill="#ffc93c" opacity=".7" filter="url(#glow)">Jeopardy!</text>')
+    b.append('<text x="300" y="150" text-anchor="middle" font-family="Righteous" font-size="96" fill="url(#gold)" stroke="#5a3a00" stroke-width="4" paint-order="stroke">Jeopardy!</text>')
+    # monitor wall with bulbs
+    x0, y0, w, h = 50, 186, 500, 400
+    b.append(f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="16" fill="url(#chrome)" filter="url(#drop)"/>')
+    k = 0
+    for i in range(18):
+        for (bx, by) in ((x0 + 14 + i * (w - 28) / 17, y0 + 9), (x0 + 14 + i * (w - 28) / 17, y0 + h - 9)):
+            lit = (i % 2 == 0)
+            if lit:
+                b.append(f'<circle cx="{bx:.1f}" cy="{by}" r="6" fill="#ffd970" opacity=".55" filter="url(#soft)"/>')
+            b.append(f'<circle cx="{bx:.1f}" cy="{by}" r="3.6" fill="{"#fffbe8" if lit else "#8d6a2c"}"/>')
+    for j in range(1, 14):
+        for bx in (x0 + 9, x0 + w - 9):
+            by = y0 + 9 + j * (h - 18) / 14
+            lit = (j % 2 == 0)
+            if lit:
+                b.append(f'<circle cx="{bx}" cy="{by:.1f}" r="6" fill="#ffd970" opacity=".55" filter="url(#soft)"/>')
+            b.append(f'<circle cx="{bx}" cy="{by:.1f}" r="3.6" fill="{"#fffbe8" if lit else "#8d6a2c"}"/>')
+    ix, iy, iw, ih = x0 + 22, y0 + 22, w - 44, h - 44
+    b.append(f'<rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="8" fill="#05040a"/>')
+    cats = ["VERBS", "FOOD", "FLAGS", "SPACE"]
+    gap, cols = 7, 4
+    tw = (iw - 14 - gap * (cols - 1)) / cols
+    hh = 48
+    rh = (ih - 14 - hh - gap * 4) / 4
+    used = {(1, 0), (3, 1), (0, 2), (2, 3)}
     for c, name in enumerate(cats):
-        x = x0 + c * (w + gap)
-        b.append(f'<rect x="{x}" y="{y0}" width="{w}" height="{hh}" fill="url(#tile)" stroke="#1a3fff" stroke-width="1.5"/>')
-        b.append(f'<text x="{x+w/2}" y="{y0+hh/2+7}" text-anchor="middle" font-family="Oswald" font-weight="600" font-size="19" fill="#fff" letter-spacing="1">{name}</text>')
-        for r in range(5):
-            y = y0 + hh + gap + r * (rh + gap)
-            b.append(f'<rect x="{x}" y="{y}" width="{w}" height="{rh}" fill="url(#tile)" stroke="#1a3fff" stroke-width="1.5"/>')
-            if (c, r) in taken:
+        x = ix + 7 + c * (tw + gap)
+        b.append(f'<rect x="{x:.1f}" y="{iy+7}" width="{tw:.1f}" height="{hh}" rx="5" fill="url(#chrome)"/>')
+        b.append(f'<rect x="{x+3:.1f}" y="{iy+10}" width="{tw-6:.1f}" height="{hh-6}" rx="3" fill="url(#hglass)"/>')
+        b.append(f'<text x="{x+tw/2:.1f}" y="{iy+7+hh/2+8}" text-anchor="middle" font-family="Righteous" font-size="21" fill="#fff">{name}</text>')
+        for r in range(4):
+            y = iy + 7 + hh + gap + r * (rh + gap)
+            b.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{tw:.1f}" height="{rh:.1f}" rx="5" fill="url(#chrome)"/>')
+            if (c, r) in used:
+                b.append(f'<rect x="{x+3:.1f}" y="{y+3:.1f}" width="{tw-6:.1f}" height="{rh-6:.1f}" rx="3" fill="#0b0e22"/>')
                 continue
-            if (c, r) == (2, 2):
-                b.append(f'<rect x="{x+3}" y="{y+3}" width="{w-6}" height="{rh-6}" fill="#ffcc00" opacity=".18"/>')
-            b.append(f'<text x="{x+w/2}" y="{y+rh/2+16}" text-anchor="middle" font-family="Anton" font-size="44" '
-                     f'fill="url(#gold)" stroke="#020430" stroke-width="3" paint-order="stroke">{(r+1)*100}</text>')
-    b.append('<text x="300" y="784" text-anchor="middle" font-family="Oswald" font-weight="500" font-size="15" letter-spacing="5" fill="#aabfff">2–6 TEAMS · PICK A CATEGORY</text>')
+            b.append(f'<rect x="{x+3:.1f}" y="{y+3:.1f}" width="{tw-6:.1f}" height="{rh-6:.1f}" rx="3" fill="url(#glass)"/>')
+            b.append(f'<rect x="{x+3:.1f}" y="{y+3:.1f}" width="{tw-6:.1f}" height="{(rh-6)/2:.1f}" rx="3" fill="#fff" opacity=".08"/>')
+            b.append(f'<text x="{x+tw/2:.1f}" y="{y+rh/2+13:.1f}" text-anchor="middle" font-family="Righteous" font-size="36" fill="#ffc93c" stroke="#5a3a00" stroke-width="2" paint-order="stroke">${(r+1)*200}</text>')
+    # lecterns
+    teams = [("#ff5d5d", "🦊", "$800"), ("#4dabff", "🦈", "$1,200"), ("#3ddc84", "🦁", "$400")]
+    lw, lg = 160, 20
+    lx0 = (600 - (3 * lw + 2 * lg)) / 2
+    for i, (col, em, sc_) in enumerate(teams):
+        x = lx0 + i * (lw + lg)
+        y = 622 + (0 if i == 1 else 12)
+        if i == 1:
+            b.append(f'<ellipse cx="{x+lw/2}" cy="{y+10}" rx="110" ry="60" fill="#fff4d6" opacity=".18" filter="url(#glow)"/>')
+        b.append(f'<rect x="{x}" y="{y}" width="{lw}" height="190" rx="12" fill="url(#walnut)" filter="url(#drop)"/>')
+        b.append(f'<rect x="{x}" y="{y}" width="{lw}" height="190" rx="12" fill="url(#grain)"/>')
+        b.append(f'<rect x="{x}" y="{y}" width="{lw}" height="10" rx="5" fill="url(#brass)"/>')
+        b.append(f'<rect x="{x+12}" y="{y+10}" width="{lw-24}" height="6" rx="3" fill="{col}"/>')
+        b.append(f'<rect x="{x+12}" y="{y+10}" width="{lw-24}" height="6" rx="3" fill="{col}" filter="url(#soft)"/>')
+        b.append(f'<circle cx="{x+lw/2}" cy="{y+50}" r="24" fill="{col}"/>'
+                 f'<circle cx="{x+lw/2-7}" cy="{y+42}" r="8" fill="#fff" opacity=".45"/>')
+        b.append(f'<text x="{x+lw/2}" y="{y+59}" text-anchor="middle" font-family="Noto Color Emoji" font-size="26">{em}</text>')
+        b.append(f'<rect x="{x+14}" y="{y+86}" width="{lw-28}" height="50" rx="8" fill="#05060c"/>')
+        b.append(f'<text x="{x+lw/2}" y="{y+122}" text-anchor="middle" font-family="Righteous" font-size="32" fill="#ffc93c">{sc_}</text>')
     return wrap(defs, "".join(b))
 
 

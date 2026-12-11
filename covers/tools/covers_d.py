@@ -269,24 +269,71 @@ def minefield():
 
 
 def mistake_hunters():
-    d = ""
-    b = [rect(0, 0, 600, 800, "#0d0f14")]
-    b.append(text(300, 112, "MISTAKE", "Bebas Neue", 110, "#f0c040", ls=8))
-    b.append(text(300, 214, "HUNTERS", "Bebas Neue", 110, "#f0c040", ls=8))
-    b.append(text(300, 250, "FIND THE GRAMMAR MISTAKES", "DM Sans", 16, "#6b7592", 700, ls=5))
-    lines = [("Yesterday she ", ("go", "#a05af0"), " to the"), ("libary and ", None, ""), ("buyed two ", ("books", None), "."), ]
-    b.append(f'<g filter="url(#k-drop)">{rect(40, 290, 520, 300, "#161a23", 18, "stroke=\"#2a3045\" stroke-width=\"2\"")}</g>')
-    b.append(text(70, 352, 'Yesterday she <tspan fill="#a05af0" text-decoration="underline">go</tspan> to the', "DM Mono", 30, "#e8ecf4", 500, "start"))
-    b.append(text(70, 404, '<tspan fill="#f05a5a" text-decoration="underline">libary</tspan> and bought', "DM Mono", 30, "#e8ecf4", 500, "start"))
-    b.append(text(70, 456, 'two <tspan fill="#5aabf0" text-decoration="underline">interest</tspan> books', "DM Mono", 30, "#e8ecf4", 500, "start"))
-    b.append(text(70, 508, '<tspan fill="#40d490" text-decoration="underline">about always</tspan> dogs.', "DM Mono", 30, "#e8ecf4", 500, "start"))
-    for (cx, cy, rx) in [(340, 342, 30), (124, 394, 66)]:
-        b.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="28" fill="none" stroke="#f0c040" stroke-width="3" transform="rotate(-4 {cx} {cy})"/>')
-    chips = [("SPELLING", "#f05a5a"), ("VERB TENSE", "#a05af0"), ("WORD FORM", "#5aabf0"), ("WORD ORDER", "#40d490")]
-    for k, (lab, col) in enumerate(chips):
-        r, c = divmod(k, 2)
-        x, y = 60 + c * 250, 640 + r * 58
-        b.append(rect(x, y, 230, 44, col + "22", 22, f'stroke="{col}" stroke-width="2.5"') + text(x + 115, y + 29, lab, "DM Sans", 18, col, 800, ls=2))
+    # Jungle field camp at night: bamboo-framed cork specimen board, a paper sentence strip,
+    # lacquered insect pins in the four mistake colours, a collecting jar, fireflies.
+    d = (lin("mh-sky", [(0, "#04110e"), (1, "#0d261f")]) + rad("mh-glow", [(0, "rgba(255,190,90,.30)"), (1, "rgba(255,190,90,0)")], "50%", "50%", "55%")
+         + rad("mh-cork", [(0, "#c99a66"), (.6, "#b8895a"), (1, "#8f6539")], "50%", "40%", "80%")
+         + lin("mh-bamH", [(0, "#ecdc92"), (.38, "#cdb35c"), (.72, "#9c8236"), (1, "#6f5c22")])
+         + lin("mh-bamV", [(0, "#ecdc92"), (.38, "#cdb35c"), (.72, "#9c8236"), (1, "#6f5c22")], x2=1, y2=0)
+         + lin("mh-paper", [(0, "#f5eedb"), (1, "#e9dfc4")])
+         + rad("mh-ff", [(0, "#fff7b0"), (.35, "rgba(255,224,102,.7)"), (1, "rgba(255,210,63,0)")], "50%", "50%", "50%")
+         + "".join(rad(f"mh-p{k}", [(0, "#ffffff"), (.25, c), (1, dk)], "35%", "30%", "80%") for k, (c, dk) in enumerate(
+             [("#ff5b47", "#7a1a10"), ("#3d9bff", "#0f3f7a"), ("#a874ff", "#3f1f80"), ("#26d095", "#0a5a3c")])))
+    b = [rect(0, 0, 600, 800, "url(#mh-sky)"), stars(12, 40, "#e8f3df", 300)]
+    rr = random.Random(4)
+    def canopy(base, amp, r0, r1, fill, seed):
+        q = random.Random(seed); x = -40; out = ""
+        while x < 640:
+            r = r0 + q.random() * (r1 - r0); out += f'<circle cx="{x:.0f}" cy="{base - q.random() * amp:.0f}" r="{r:.0f}"/>'; x += r * (0.9 + q.random() * 0.5)
+        return f'<g fill="{fill}">{out}<rect x="0" y="{base}" width="600" height="{800 - base}"/></g>'
+    b.append('<circle cx="500" cy="96" r="34" fill="#f3ebc6" opacity=".9"/>')
+    b.append(canopy(300, 60, 40, 80, "#123a2e", 7) + canopy(420, 70, 50, 90, "#0b2a21", 11))
+    b.append(rect(0, 0, 600, 800, "url(#mh-glow)"))
+    b.append(text(300, 104, "Mistake", "Saira Stencil One", 104, "#f1ead2", extra='filter="url(#k-drop)"'))
+    b.append(text(300, 196, "Hunters", "Saira Stencil One", 104, "#f6dc8e", extra='filter="url(#k-drop)"'))
+    # board
+    bx, by, bw, bh = 40, 250, 520, 330
+    b.append(f'<g filter="url(#k-drop)">{rect(bx + 14, by + 14, bw - 28, bh - 28, "url(#mh-cork)", 4)}</g>')
+    for _ in range(260):
+        b.append(f'<circle cx="{bx + 16 + rr.random() * (bw - 32):.0f}" cy="{by + 16 + rr.random() * (bh - 32):.0f}" r="{.8 + rr.random() * 1.2:.1f}" fill="rgba(70,36,10,{.2 + rr.random() * .3:.2f})"/>')
+    b.append(rect(bx - 6, by, bw + 12, 26, "url(#mh-bamH)", 13) + rect(bx - 6, by + bh - 26, bw + 12, 26, "url(#mh-bamH)", 13))
+    b.append(rect(bx, by - 6, 26, bh + 12, "url(#mh-bamV)", 13) + rect(bx + bw - 26, by - 6, 26, bh + 12, "url(#mh-bamV)", 13))
+    for k in range(1, 4):
+        b.append(f'<rect x="{bx + k * 130}" y="{by}" width="3" height="26" fill="rgba(70,52,10,.6)"/><rect x="{bx + k * 130}" y="{by + bh - 26}" width="3" height="26" fill="rgba(70,52,10,.6)"/>')
+    for (cx, cy) in [(bx, by), (bx + bw, by), (bx, by + bh), (bx + bw, by + bh)]:
+        b.append(f'<g transform="rotate(45 {cx} {cy})">' + rect(cx - 20, cy - 20, 40, 40, "#8a6a3a", 8) + "".join(
+            f'<rect x="{cx - 20}" y="{cy - 20 + k * 8}" width="40" height="3" fill="#5b4322"/>' for k in range(5)) + '</g>')
+    # paper strip with the sentence
+    b.append('<g transform="rotate(-1.5 300 410)" filter="url(#k-drop)">' + rect(78, 300, 444, 216, "url(#mh-paper)", 3)
+             + '<line x1="112" y1="300" x2="112" y2="516" stroke="rgba(224,65,47,.4)" stroke-width="2"/>')
+    words = [  # (x, y, text, colour index or None)
+        (126, 380, "Yesterday", None), (322, 380, "she", None), (414, 380, "go", 2),
+        (126, 466, "to", None), (178, 466, "the", None), (258, 466, "libary", 0), (398, 466, "early.", None)]
+    for (x, y, w, c) in words:
+        wd = len(w) * 19.5
+        if c is not None:
+            col = ["#ff5b47", "#3d9bff", "#a874ff", "#26d095"][c]
+            b.append(rect(x - 6, y - 40, wd + 12, 52, col + "3d", 6) + rect(x - 6, y + 6, wd + 12, 6, col, 2))
+        b.append(text(x, y, w, "Atkinson Hyperlegible", 40, "#1f1b14", 700, anchor="start"))
+    b.append('</g>')
+    for (x, y, k) in [(434, 326, 2), (314, 412, 0)]:
+        b.append(f'<line x1="{x}" y1="{y}" x2="{x + 6}" y2="{y + 22}" stroke="#c9cdd2" stroke-width="3" stroke-linecap="round"/>'
+                 f'<circle cx="{x}" cy="{y - 6}" r="17" fill="url(#mh-p{k})" filter="url(#k-drop-s)"/>')
+    # stamp
+    b.append('<g transform="rotate(-9 430 540)">' + rect(338, 508, 196, 66, "rgba(245,238,219,.85)", 10, 'stroke="#e0412f" stroke-width="5"')
+             + rect(345, 515, 182, 52, "none", 6, 'stroke="#e0412f" stroke-width="2"') + text(436, 556, "Caught!", "Saira Stencil One", 40, "#e0412f") + '</g>')
+    # jar + loose pins
+    jx, jy = 70, 610
+    b.append(rect(jx - 4, jy, 108, 26, "url(#mh-p1)", 7) + rect(jx, jy + 22, 100, 120, "rgba(200,230,220,.16)", 14, 'stroke="rgba(255,255,255,.45)" stroke-width="3"'))
+    b.append(f'<g fill="#0f3f7a" transform="translate({jx + 28} {jy + 50})"><ellipse cx="22" cy="34" rx="15" ry="20"/><circle cx="22" cy="10" r="8"/>'
+             '<g stroke="#0f3f7a" stroke-width="3" stroke-linecap="round"><path d="M8 26-2 20M8 36-3 37M9 46 0 54M36 26l10-6M36 36l11 1M35 46l9 8"/></g></g>')
+    b.append(rect(jx + 10, jy + 30, 10, 100, "rgba(255,255,255,.25)", 5))
+    for k, (x, y) in enumerate([(230, 676), (290, 700), (350, 672), (410, 704)]):
+        b.append(f'<line x1="{x}" y1="{y}" x2="{x + 26}" y2="{y + 12}" stroke="#c9cdd2" stroke-width="3" stroke-linecap="round"/>'
+                 f'<circle cx="{x}" cy="{y}" r="15" fill="url(#mh-p{k})" filter="url(#k-drop-s)"/>')
+    for _ in range(16):
+        b.append(f'<circle cx="{rr.random() * 600:.0f}" cy="{220 + rr.random() * 560:.0f}" r="{6 + rr.random() * 8:.0f}" fill="url(#mh-ff)" opacity="{.5 + rr.random() * .5:.2f}"/>')
+    b.append(text(300, 770, "Pin every mistake", "Atkinson Hyperlegible", 30, "#f6dc8e", 700))
     return svg(d, "".join(b))
 
 

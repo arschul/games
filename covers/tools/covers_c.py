@@ -4,27 +4,51 @@ from kit import *
 
 
 def emoji_game():
-    d = lin("tt", [(0, "#ffffff"), (1, "#b9a8ff")])
-    b = [rect(0, 0, 600, 800, "#0a0a14"),
-         '<circle cx="80" cy="200" r="220" fill="#7c5cfc" opacity=".28" filter="url(#k-glow)"/>',
-         '<circle cx="560" cy="640" r="240" fill="#fc5c7d" opacity=".22" filter="url(#k-glow)"/>']
-    b.append(text(300, 74, "EMOJI GAME", "Outfit", 18, "#b9a8ff", 700, ls=8))
-    b.append(text(300, 162, 'What <tspan fill="#fc5c7d">Changed?</tspan>', "Fraunces", 64, "#f0eeff", 700))
-    b.append(text(300, 204, "Spot the difference. Beat the clock.", "Outfit", 20, "#a59cc8", 400))
-    em = ["🐶", "🍕", "🚲", "🌵", "🎸", "🐙", "🍩", "⚽", "🦊", "🌈", "🍉", "🚀", "🐢", "🎈", "🧀", "🦋"]
-    cs, g = 112, 14
-    x0, y0 = (600 - 4 * cs - 3 * g) / 2, 240
-    for k, e in enumerate(em):
-        r, c = divmod(k, 4)
-        x, y = x0 + c * (cs + g), y0 + r * (cs + g)
-        hot = k == 9
-        b.append(rect(x, y, cs, cs, "#1a1530" if not hot else "#2a1440", 22,
-                      f'stroke="{"#fc5c7d" if hot else "#2e2752"}" stroke-width="{4 if hot else 2}"'))
-        if hot:
-            b.append(f'<g opacity=".9">{text(x + cs/2, y + cs/2 + 26, "?", "Fraunces", 74, "#fc5c7d", 700)}</g>')
-        else:
-            b.append(emoji(x + cs/2, y + cs/2 + 22, e, 60))
-    b.append(footer("MEMORY · TEAMS · A1–A2", "Outfit", "#b9a8ff", 14, 5, 778))
+    # Vintage magic theatre: plum house, gilt proscenium, crimson curtains drawn back over teal baize,
+    # emojis on ivory lacquered chips, one empty spot ringed in a dashed red circle.
+    d = (lin("house", [(0, "#14070d"), (.6, "#3a1424"), (1, "#14070d")])
+         + lin("gilt", [(0, "#f7de97"), (.25, "#d9a84a"), (.7, "#a8782a"), (1, "#7a5416")])
+         + lin("vel", [(0, "#c22a3e"), (.4, "#8f1a2b"), (1, "#46080f")])
+         + rad("felt", [(0, "#2a8a80"), (.55, "#14605a"), (1, "#0a312e")], cy="25%", r="80%")
+         + rad("chipG", [(0, "#fff8e6"), (.78, "#e2cfa4"), (1, "#b89a62")], cx="50%", cy="60%", r="60%")
+         + rad("shine", [(0, "#ffffff"), (1, "#ffffff00")], cx="34%", cy="27%", r="32%")
+         + '<pattern id="folds" width="46" height="10" patternUnits="userSpaceOnUse">'
+           '<rect width="46" height="10" fill="url(#vel)"/><rect width="46" height="10" fill="#000" opacity=".0"/>'
+           '<rect x="0" width="12" height="10" fill="#000" opacity=".35"/><rect x="22" width="8" height="10" fill="#fff" opacity=".08"/>'
+           '<rect x="36" width="10" height="10" fill="#000" opacity=".25"/></pattern>')
+    b = [rect(0, 0, 600, 800, "url(#house)")]
+    for x in (8, 140, 272, 404, 536):
+        b.append(rect(x, 0, 56, 800, "#4a1c2e", 0, 'opacity=".8"'))
+    b.append('<polygon points="40,0 160,0 420,800 -120,800" fill="#ffe3a6" opacity=".08"/>')
+    b.append('<polygon points="440,0 560,0 720,800 180,800" fill="#ffe3a6" opacity=".08"/>')
+    # marquee title
+    b.append(rect(40, 34, 520, 150, "#1a0b10", 14, 'stroke="#d9a84a" stroke-width="6" filter="url(#k-drop)"'))
+    for i in range(18):
+        cx = 62 + i * 28.6
+        for cy in (48, 170):
+            b.append(f'<circle cx="{cx:.1f}" cy="{cy}" r="7" fill="#ffc65a" opacity=".35"/><circle cx="{cx:.1f}" cy="{cy}" r="3.6" fill="#fffbe6"/>')
+    b.append(glow_text(300, 136, "What Changed?", "Limelight", 58, "#fff3d6", "#ffb84d"))
+    # proscenium
+    px, py, pw, ph = 36, 214, 528, 470
+    b.append(rect(px, py, pw, ph, "url(#gilt)", 20, 'filter="url(#k-drop)"'))
+    b.append(rect(px + 14, py + 14, pw - 28, ph - 28, "url(#felt)", 8))
+    # chips
+    em = [("🐸", 160, 360), ("🚀", 272, 340), ("🍉", 390, 362), ("⚽", 196, 466), ("🦊", 410, 472), ("😎", 160, 574), ("🍋", 276, 588), ("🚲", 404, 578)]
+    for e, x, y in em:
+        b.append(f'<g filter="url(#k-drop-s)"><circle cx="{x}" cy="{y + 4}" r="43" fill="#7d6233"/>'
+                 f'<circle cx="{x}" cy="{y}" r="43" fill="url(#chipG)" stroke="#c99a46" stroke-width="4"/>'
+                 f'<circle cx="{x}" cy="{y}" r="43" fill="url(#shine)" opacity=".8"/></g>')
+        b.append(emoji(x, y + 17, e, 46))
+    b.append('<circle cx="300" cy="466" r="44" fill="none" stroke="#ff4a3a" stroke-width="5" stroke-dasharray="12 9"/>')
+    b.append(text(300, 488, "?", "Limelight", 64, "#ff6a5a"))
+    # curtains drawn back + valance
+    b.append(f'<path d="M{px+14} {py+14} H{px+92} Q{px+70} {py+200} {px+40} {py+ph-14} H{px+14} Z" fill="url(#folds)"/>')
+    b.append(f'<path d="M{px+pw-14} {py+14} H{px+pw-92} Q{px+pw-70} {py+200} {px+pw-40} {py+ph-14} H{px+pw-14} Z" fill="url(#folds)"/>')
+    b.append(rect(px + 14, py + 14, pw - 28, 44, "url(#vel)", 6))
+    for i in range(10):
+        b.append(f'<circle cx="{px + 40 + i * 50}" cy="{py + 56}" r="25" fill="#46080f"/>')
+    b.append(rect(px + 14, py + 54, pw - 28, 6, "#f7de97"))
+    b.append(footer("Watch. The curtain closes. Say what changed.", "Albert Sans", "#f7de97", 19, 1, 740, 700))
     return svg(d, "".join(b))
 
 

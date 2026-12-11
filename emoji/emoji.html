@@ -14,2322 +14,1362 @@ document.documentElement.setAttribute("data-theme",m);}catch(e){}})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>What Changed? — Emoji Game</title>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Albert+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="../shared/music/index.js"></script>
+<script src="../shared/music/picker.js" data-game="emoji" data-default="word-buzz" data-controller></script>
 <style>
-  :root {
-    --bg: #0a0a14;
-    --surface: rgba(255,255,255,0.05);
-    --surface-hover: rgba(255,255,255,0.09);
-    --border: rgba(255,255,255,0.1);
-    --accent: #7c5cfc;
-    --accent2: #fc5c7d;
-    --accent3: #56ccf2;
-    --text: #f0eeff;
-    --text-muted: rgba(240,238,255,0.5);
-    --green: #43e97b;
-    --yellow: #f9cb28;
-    --red: #fc5c7d;
-    --radius: 20px;
-    --card-bg: rgba(15,14,30,0.7);
-    --track: rgba(255,255,255,0.08);
-    --title-stop: #ffffff;
-    --blob-opacity: 0.25;
-  }
-
-  [data-theme="light"] {
-    --bg: #f2f0fa;
-    --surface: rgba(26,16,64,0.05);
-    --surface-hover: rgba(26,16,64,0.1);
-    --border: rgba(26,16,64,0.14);
-    --accent: #6237e8;
-    --accent2: #d92c56;
-    --accent3: #1683b8;
-    --text: #171331;
-    --text-muted: rgba(23,19,49,0.62);
-    --green: #0e8b45;
-    --yellow: #9a6206;
-    --red: #cc2449;
-    --card-bg: rgba(255,255,255,0.88);
-    --track: rgba(26,16,64,0.12);
-    --title-stop: #2a1d5e;
-    --blob-opacity: 0.16;
-  }
-
-  [data-theme="light"] .setting-select,
-  [data-theme="light"] .team-name-input {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='rgba(23,19,49,0.45)' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-  }
-  [data-theme="light"] .setting-select option { background: #ffffff; }
-  [data-theme="light"] .btn::after { background: rgba(0,0,0,0.06); }
-  [data-theme="light"] .btn-go { color: #06281a; }
-
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    font-family: 'Outfit', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    /* flex-start + margin:auto on the wrapper centers when it fits and lets it
-       scroll from the top when it doesn't, instead of clipping the top edge */
-    align-items: flex-start;
-    overflow-x: hidden;
-    overflow-y: auto;
-    position: relative;
-  }
-
-  /* Animated background blobs */
-  .bg-blob {
-    position: fixed;
-    border-radius: 50%;
-    filter: blur(80px);
-    opacity: var(--blob-opacity);
-    pointer-events: none;
-    animation: blobFloat 12s ease-in-out infinite alternate;
-  }
-  .bg-blob-1 { width: 500px; height: 500px; background: var(--accent); top: -150px; left: -150px; animation-delay: 0s; }
-  .bg-blob-2 { width: 400px; height: 400px; background: var(--accent2); bottom: -100px; right: -100px; animation-delay: -4s; }
-  .bg-blob-3 { width: 300px; height: 300px; background: var(--accent3); top: 50%; left: 50%; transform: translate(-50%,-50%); animation-delay: -8s; }
-
-  @keyframes blobFloat {
-    0% { transform: translate(0,0) scale(1); }
-    100% { transform: translate(30px,20px) scale(1.1); }
-  }
-
-  .game-wrapper {
-    position: relative;
-    z-index: 10;
-    width: 100%;
-    max-width: 860px;
-    padding: 20px;
-    margin: auto;
-  }
-
-  /* Glass card */
-  .glass-card {
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border-radius: var(--radius);
-    padding: clamp(22px, 3.4vh, 48px);
-    box-shadow: 0 30px 80px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
-  }
-
-  .screen { display: none; flex-direction: column; align-items: center; gap: clamp(12px, 2.2vh, 24px); }
-  .screen.active { display: flex; animation: fadeSlideUp 0.4s cubic-bezier(.22,1,.36,1); }
-
-  @keyframes fadeSlideUp {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  /* Title */
-  .game-title {
-    font-family: 'Fraunces', serif;
-    font-size: 3.2em;
-    font-weight: 800;
-    background: linear-gradient(135deg, var(--title-stop) 0%, var(--accent) 50%, var(--accent2) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    text-align: center;
-    line-height: 1.1;
-    letter-spacing: -1px;
-  }
-
-  .game-subtitle {
-    font-size: 1em;
-    color: var(--text-muted);
-    text-align: center;
-    margin-top: -12px;
-    letter-spacing: 0.5px;
-  }
-
-  /* Difficulty buttons */
-  .diff-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-    width: 100%;
-    margin-top: 8px;
-  }
-
-  .diff-btn {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    border-radius: 14px;
-    padding: 20px 16px;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    color: var(--text);
-    font-family: 'Outfit', sans-serif;
-  }
-
-  .diff-btn:hover { background: var(--surface-hover); transform: translateY(-3px); box-shadow: 0 12px 30px rgba(0,0,0,0.3); }
-
-  .diff-btn.easy { border-color: rgba(67,233,123,0.4); }
-  .diff-btn.easy:hover { border-color: var(--green); box-shadow: 0 12px 30px rgba(67,233,123,0.15); }
-  .diff-btn.medium { border-color: rgba(249,203,40,0.4); }
-  .diff-btn.medium:hover { border-color: var(--yellow); box-shadow: 0 12px 30px rgba(249,203,40,0.15); }
-  .diff-btn.hard { border-color: rgba(252,92,125,0.4); }
-  .diff-btn.hard:hover { border-color: var(--red); box-shadow: 0 12px 30px rgba(252,92,125,0.15); }
-
-  .diff-btn-icon { font-size: 2em; }
-  .diff-btn-label { font-family: 'Fraunces', serif; font-size: 1.1em; font-weight: 700; }
-  .diff-btn-sub { font-size: 0.78em; color: var(--text-muted); }
-
-  /* Settings row */
-  .settings-row {
-    display: flex;
-    gap: 16px;
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .setting-group {
-    flex: 1;
-    min-width: 160px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .setting-label {
-    font-size: 0.8em;
-    font-weight: 600;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-  }
-
-  .setting-select {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 14px;
-    color: var(--text);
-    font-family: 'Outfit', sans-serif;
-    font-size: 0.95em;
-    cursor: pointer;
-    outline: none;
-    transition: border-color 0.2s;
-    appearance: none;
-    -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='rgba(240,238,255,0.4)' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    padding-right: 32px;
-  }
-
-  .setting-select:focus { border-color: var(--accent); }
-  .setting-select option { background: #1a1830; }
-
-  /* Divider */
-  .divider { width: 100%; height: 1px; background: var(--border); }
-
-  /* === GAME SCREEN === */
-  .game-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-  }
-
-  .round-badge {
-    font-family: 'Fraunces', serif;
-    font-size: 0.9em;
-    font-weight: 700;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 6px 14px;
-    letter-spacing: 0.5px;
-  }
-
-  /* Round progress bar */
-  .progress-track {
-    flex: 1;
-    margin: 0 16px;
-    height: 4px;
-    background: var(--surface);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--accent), var(--accent2));
-    border-radius: 2px;
-    transition: width 0.5s cubic-bezier(.22,1,.36,1);
-  }
-
-  /* Circular timer */
-  .timer-wrap {
-    position: relative;
-    width: 64px;
-    height: 64px;
-  }
-
-  .timer-svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
-  .timer-track { fill: none; stroke: var(--track); stroke-width: 4; }
-  .timer-ring { fill: none; stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 0.9s linear, stroke 0.3s; }
-
-  .timer-text {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: 'Fraunces', serif;
-    font-size: 1.3em;
-    font-weight: 700;
-  }
-
-  /* Emoji grid */
-  .emoji-grid {
-    position: relative;
-    width: 100%;
-    /* Scales with the window so the game screen fits without a scrollbar; the
-       layout engine reads the real height and sizes the emojis to match. */
-    height: clamp(220px, 37vh, 400px);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: rgba(255,255,255,0.02);
-    overflow: hidden;
-    transition: opacity 0.4s ease;
-  }
-
-  .emoji-grid.invisible { opacity: 0; pointer-events: none; }
-
-  .emoji {
-    position: absolute;
-    font-size: 2.6em;
-    width: 56px;
-    height: 56px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    user-select: none;
-    transition: left 0.6s cubic-bezier(.34,1.56,.64,1), top 0.6s cubic-bezier(.34,1.56,.64,1), opacity 0.4s ease, transform 0.4s ease;
-    animation: emojiPop 0.4s cubic-bezier(.34,1.56,.64,1);
-  }
-
-  .emoji img { width: 1.2em; height: 1.2em; vertical-align: middle; }
-
-  @keyframes emojiPop {
-    from { opacity: 0; transform: scale(0.3) rotate(-10deg); }
-    to { opacity: 1; transform: scale(1) rotate(0deg); }
-  }
-
-  /* Highlight carries a solid ring as well as the glow, so it does not depend
-     on color alone — and the ghost's ring is dashed, so the two states are
-     told apart by shape at projector distance. */
-  .emoji.highlighted {
-    box-shadow: 0 0 0 3px var(--accent), 0 0 18px 2px rgba(124,92,252,0.45);
-    border-radius: 50%;
-    background: rgba(124,92,252,0.14);
-    animation: pulse 1s ease-in-out infinite alternate;
-  }
-
-  /* Removed emoji, shown ghosted at its old position on reveal */
-  .emoji.ghost {
-    opacity: 0.4;
-    filter: grayscale(1);
-    box-shadow: 0 0 0 3px var(--red);
-    border: 2px dashed var(--red);
-    border-radius: 50%;
-    box-sizing: border-box;
-    animation: none;
-  }
-
-  /* Respect the OS "reduce motion" setting: no pulsing, no pop-in, no
-     confetti, no floating blobs. */
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.001ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.001ms !important;
-    }
-    .bg-blob { animation: none !important; }
-    .emoji.highlighted { animation: none !important; }
-    .confetti-piece { display: none !important; }
-  }
-
-  @keyframes pulse {
-    from { transform: scale(1); }
-    to { transform: scale(1.2); }
-  }
-
-  /* Phase banner */
-  .phase-banner {
-    font-family: 'Fraunces', serif;
-    font-size: 0.85em;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    padding: 8px 18px;
-    border-radius: 20px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    transition: all 0.3s ease;
-  }
-
-  .phase-banner.phase-observe { background: rgba(86,204,242,0.1); border-color: rgba(86,204,242,0.3); color: var(--accent3); }
-  .phase-banner.phase-question { background: rgba(124,92,252,0.15); border-color: rgba(124,92,252,0.4); color: var(--accent); }
-  .phase-banner.phase-transition { background: rgba(249,203,40,0.1); border-color: rgba(249,203,40,0.3); color: var(--yellow); }
-
-  /* Question card */
-  .question-card {
-    width: 100%;
-    background: rgba(124,92,252,0.08);
-    border: 1px solid rgba(124,92,252,0.25);
-    border-radius: 16px;
-    padding: clamp(12px, 1.9vh, 20px) 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: clamp(8px, 1.3vh, 14px);
-    animation: fadeSlideUp 0.3s ease;
-  }
-
-  .question-text {
-    font-family: 'Fraunces', serif;
-    font-size: 1.4em;
-    font-weight: 800;
-    text-align: center;
-    background: linear-gradient(135deg, var(--text), var(--accent));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  /* Buttons */
-  .btn {
-    font-family: 'Fraunces', serif;
-    font-weight: 700;
-    font-size: 1em;
-    letter-spacing: 0.5px;
-    border: none;
-    border-radius: 12px;
-    padding: clamp(9px, 1.5vh, 14px) 32px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .btn::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: rgba(255,255,255,0.1);
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-
-  .btn:hover::after { opacity: 1; }
-  .btn:active { transform: scale(0.97); }
-  .btn:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
-
-  .btn-primary {
-    background: linear-gradient(135deg, var(--accent), #9b7cff);
-    color: #fff;
-    box-shadow: 0 8px 24px rgba(124,92,252,0.4);
-  }
-
-  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(124,92,252,0.5); }
-
-  .btn-go {
-    background: linear-gradient(135deg, var(--green), #38f9d7);
-    color: #0a2020;
-    box-shadow: 0 8px 24px rgba(67,233,123,0.35);
-    font-size: 1.2em;
-    padding: clamp(10px, 1.7vh, 16px) 48px;
-  }
-
-  .btn-go:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(67,233,123,0.45); }
-
-  .btn-answer {
-    background: linear-gradient(135deg, var(--accent2), #f5a623);
-    color: #fff;
-    box-shadow: 0 8px 24px rgba(252,92,125,0.35);
-  }
-
-  .btn-answer:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(252,92,125,0.45); }
-
-  .btn-ghost {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-  }
-
-  /* Answer reveal */
-  .answer-reveal {
-    width: 100%;
-    border-radius: 14px;
-    padding: clamp(9px, 1.5vh, 16px) 24px;
-    text-align: center;
-    font-family: 'Fraunces', serif;
-    font-size: 1.3em;
-    font-weight: 700;
-    background: rgba(67,233,123,0.1);
-    border: 1px solid rgba(67,233,123,0.3);
-    color: var(--green);
-    animation: fadeSlideUp 0.35s ease;
-  }
-
-  /* End screen */
-  .end-title {
-    font-family: 'Fraunces', serif;
-    font-size: 2.8em;
-    font-weight: 800;
-    background: linear-gradient(135deg, var(--green), var(--accent));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    text-align: center;
-  }
-
-  .score-display {
-    font-family: 'Fraunces', serif;
-    font-size: 5em;
-    font-weight: 800;
-    color: var(--accent);
-    line-height: 1;
-  }
-
-  .score-label { font-size: 0.85em; color: var(--text-muted); }
-
-  .round-history {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-height: 200px;
-    overflow-y: auto;
-  }
-
-  .history-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 16px;
-    font-size: 0.9em;
-    animation: fadeSlideUp 0.3s ease both;
-  }
-
-  .history-row .round-num { color: var(--text-muted); font-size: 0.85em; }
-  .history-row .q-type { font-weight: 600; flex: 1; margin: 0 12px; }
-  .history-row .answer-badge {
-    font-size: 0.8em;
-    padding: 3px 10px;
-    border-radius: 20px;
-    background: rgba(67,233,123,0.15);
-    border: 1px solid rgba(67,233,123,0.3);
-    color: var(--green);
-  }
-
-  /* Category filter */
-  .cat-filter { width: 100%; display: flex; gap: 8px; flex-wrap: wrap; }
-  .cat-toggle {
-    font-family: 'Outfit', sans-serif;
-    font-size: 0.82em;
-    font-weight: 600;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    color: var(--text-muted);
-    padding: 7px 14px;
-    cursor: pointer;
-    transition: all 0.18s;
-  }
-  .cat-toggle:hover { background: var(--surface-hover); }
-  .cat-toggle.on { color: var(--text); border-color: var(--accent); background: rgba(124,92,252,0.12); }
-  .cat-toggle .n { opacity: 0.6; font-size: 0.85em; margin-left: 5px; }
-
-  .pool-note { width: 100%; font-size: 0.78em; color: var(--text-muted); }
-  .pool-note.warn { color: var(--yellow); }
-  .pool-note.bad { color: var(--red); font-weight: 600; }
-
-  /* Vocabulary items in the catalog */
-  .vocab-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 4px 9px;
-    font-size: 0.82em;
-    transition: opacity 0.2s;
-  }
-  .vocab-item .ve { font-size: 1.35em; line-height: 1; }
-  .vocab-item .vn { color: var(--text); }
-  .vocab-item .vl { font-size: 0.72em; color: var(--text-muted); font-weight: 700; }
-  .vocab-item.off { opacity: 0.22; }
-
-  /* Word recap on the end screen */
-  .word-recap {
-    width: 100%;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 14px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .word-recap-title {
-    font-family: 'Fraunces', serif;
-    font-size: 0.8em;
-    font-weight: 700;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-  }
-  .word-recap-list { display: flex; flex-wrap: wrap; gap: 7px; }
-
-  /* Spelling line on reveal */
-  .spell-line {
-    width: 100%;
-    text-align: center;
-    font-family: 'Fraunces', serif;
-    font-size: 1.15em;
-    font-weight: 800;
-    letter-spacing: 3px;
-    color: var(--accent3);
-    background: rgba(86,204,242,0.08);
-    border: 1px solid rgba(86,204,242,0.25);
-    border-radius: 12px;
-    padding: clamp(6px, 1.1vh, 10px) 16px;
-    animation: fadeSlideUp 0.35s ease;
-  }
-
-  .hidden { display: none !important; }
-
-  /* Corner UI — hub back-link and theme toggle */
-  .corner-link {
-    position: fixed;
-    top: 14px;
-    z-index: 60;
-    font-family: 'Outfit', sans-serif;
-    font-size: 0.82em;
-    font-weight: 600;
-    text-decoration: none;
-    color: var(--text);
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 7px 15px;
-    cursor: pointer;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    transition: background 0.2s, transform 0.2s;
-  }
-  .corner-link:hover { background: var(--surface-hover); transform: translateY(-1px); }
-  .back-link { left: 14px; }
-  .theme-toggle { right: 14px; font-size: 1em; line-height: 1; padding: 7px 12px; }
-
-  /* Team setup */
-  .team-names {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 10px;
-  }
-  .team-name-input {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--tc, var(--accent));
-    border-radius: 10px;
-    padding: 9px 12px;
-    color: var(--text);
-    font-family: 'Outfit', sans-serif;
-    font-size: 0.92em;
-    outline: none;
-    min-width: 0;
-  }
-  .team-name-input:focus { border-color: var(--accent); border-left-color: var(--tc, var(--accent)); }
-
-  /* Scoreboard */
-  .table-row {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .scoreboard { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
-
-  .team-chip {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--tc, var(--accent));
-    border-radius: 12px;
-    padding: 5px 8px 5px 12px;
-  }
-  .team-chip.leading { background: var(--surface-hover); box-shadow: 0 0 0 1px var(--tc, var(--accent)) inset; }
-  .team-chip-name { font-size: 0.85em; font-weight: 600; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .team-chip-score { font-family: 'Fraunces', serif; font-weight: 800; font-size: 1.1em; color: var(--tc, var(--accent)); min-width: 20px; text-align: center; }
-  .adj {
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text-muted);
-    width: 20px; height: 20px;
-    line-height: 1;
-    font-size: 0.85em;
-    cursor: pointer;
-    padding: 0;
-  }
-  .adj:hover { background: var(--surface-hover); color: var(--text); }
-
-  /* Game controls */
-  .controls { display: flex; gap: 6px; flex-wrap: wrap; }
-  .mini-btn {
-    font-family: 'Outfit', sans-serif;
-    font-size: 0.78em;
-    font-weight: 600;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    color: var(--text-muted);
-    padding: 7px 12px;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .mini-btn:hover:not(:disabled) { background: var(--surface-hover); color: var(--text); }
-  .mini-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  .mini-btn.armed { border-color: var(--red); color: var(--red); }
-  .mini-btn.active { border-color: var(--yellow); color: var(--yellow); }
-
-  /* Award panel */
-  /* Award panel and Next share one row so the reveal state doesn't add two
-     stacked blocks to an already tall screen. */
-  .reveal-row {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .award-panel {
-    flex: 1;
-    min-width: 300px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 10px 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: clamp(8px, 1.3vh, 12px) 18px;
-    animation: fadeSlideUp 0.3s ease;
-  }
-  .award-label {
-    font-size: 0.75em;
-    font-weight: 700;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-  }
-  .award-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-  .award-btn {
-    font-family: 'Outfit', sans-serif;
-    font-size: 0.9em;
-    font-weight: 600;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--tc, var(--text-muted));
-    border-radius: 10px;
-    color: var(--text);
-    padding: 7px 13px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .award-btn:hover { background: var(--surface-hover); transform: translateY(-2px); }
-  .award-btn.chosen { background: var(--tc, var(--accent)); color: #fff; border-color: var(--tc, var(--accent)); }
-  .award-btn .key { opacity: 0.55; font-size: 0.82em; margin-right: 5px; }
-
-  /* Standings */
-  .standings { width: 100%; display: flex; flex-direction: column; gap: 8px; }
-  .standing-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--tc, var(--accent));
-    border-radius: 12px;
-    padding: 12px 16px;
-    animation: fadeSlideUp 0.3s ease both;
-  }
-  .standing-rank { font-size: 1.2em; min-width: 28px; }
-  .standing-name { flex: 1; font-weight: 600; }
-  .standing-score { font-family: 'Fraunces', serif; font-weight: 800; font-size: 1.4em; color: var(--tc, var(--accent)); }
-
-  /* Keyboard hints */
-  .kbd-hints {
-    width: 100%;
-    text-align: center;
-    font-size: 0.72em;
-    color: var(--text-muted);
-    letter-spacing: 0.4px;
-  }
-  .kbd-hints b { font-weight: 700; color: var(--text); }
-
-  /* On short windows the shortcut strip is the first thing to go. */
-  @media (max-height: 820px) { .kbd-hints { display: none; } }
-
-  /* Confetti */
-  .confetti-piece {
-    position: fixed;
-    width: 10px;
-    height: 10px;
-    top: -10px;
-    border-radius: 2px;
-    pointer-events: none;
-    z-index: 1000;
-    animation: confettiFall linear forwards;
-  }
-
-  @keyframes confettiFall {
-    to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
-  }
-
-  /* Emoji catalog */
-  .catalog {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .catalog-title {
-    font-family: 'Fraunces', serif;
-    font-size: 0.85em;
-    font-weight: 700;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 4px;
-  }
-
-  .cat-row {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px 14px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  .cat-label {
-    font-size: 0.75em;
-    font-weight: 700;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    min-width: 60px;
-  }
-
-  .cat-emojis {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    align-items: center;
-    font-size: 1.4em;
-    line-height: 1;
-  }
-
-  .cat-emojis img {
-    width: 24px;
-    height: auto;
-    border-radius: 2px;
-    vertical-align: middle;
-  }
-
-  /* Responsive */
-  @media (max-width: 640px) {
-    .glass-card { padding: 24px 20px; }
-    .game-title { font-size: 2.2em; }
-    .diff-grid { grid-template-columns: 1fr; }
-    .emoji { font-size: 2em; width: 46px; height: 46px; }
-    .emoji-grid { height: clamp(230px, 40vh, 320px); }
-    .corner-link { font-size: 0.72em; padding: 6px 11px; }
-    .table-row { flex-direction: column; align-items: stretch; }
-    .controls { justify-content: center; }
-    .kbd-hints { display: none; }
-  }
+/* Art direction: a vintage magic theatre. Plum plaster house with gilt pilasters and two follow-spots (world);
+   the stage itself is the hero: a gilt proscenium, crimson velvet curtains that close while things change, and a
+   teal baize table where every emoji sits on an ivory lacquered chip. A bulb-lit marquee carries the question.
+   Overlays are black-and-gold deco playbills. Fail = curtain slams, TIME'S UP stamp; win = team pennant and
+   fireworks over the stage. */
+:root{
+  --s:1;
+  --disp:'Limelight',Georgia,serif;
+  --ui:'Albert Sans',system-ui,sans-serif;
+  --velvet:#8f1a2b; --velvet-hi:#c22a3e; --velvet-d:#46080f;
+  --gilt:#d9a84a; --gilt-hi:#f7de97; --gilt-d:#7a5416;
+  --felt:#14605a; --felt-d:#0a312e;
+  --ivory:#f6ecd5; --ink:#1d1114; --lacquer:#150a0d;
+  --danger:#ff4a3a; --ok:#58d48a; --ember:#ff8a2a;
+  --house-a:#3a1424; --house-b:#14070d; --pilaster:#4a1c2e; --beam:#ffe3a6; --beam-a:.13;
+  --floor-a:#3c2316; --floor-b:#1a0e08; --seam:rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+[data-theme="light"]{
+  --house-a:#c79a92; --house-b:#8a5652; --pilaster:#b5837d; --beam:#fff6dc; --beam-a:.32;
+  --floor-a:#80522f; --floor-b:#563219; --seam:rgba(0,0,0,.3);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0407}
+body{font-family:var(--ui);color:var(--ivory);-webkit-font-smoothing:antialiased}
+button{font-family:inherit;color:inherit}
+.hidden{display:none!important}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--s));overflow:hidden;background:var(--house-b)}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+#shaker{position:absolute;inset:0}
+
+/* ---------- header ---------- */
+#top{position:absolute;left:24px;right:24px;top:12px;height:76px;display:flex;align-items:center;gap:14px;z-index:8}
+.spacer{flex:1}
+.tbtn,.back-link{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:62px;min-width:62px;padding:0 20px;border:0;border-radius:10px;
+  color:var(--ivory);text-decoration:none;font:700 22px var(--ui);white-space:nowrap;cursor:pointer;
+  background:linear-gradient(180deg,#5a2233,#2c0d17);box-shadow:0 4px 0 #14050a,0 8px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,220,200,.25),inset 0 0 0 2px rgba(217,168,74,.35);
+  transition:transform .12s,box-shadow .12s}
+.tbtn:active,.back-link:active{transform:translateY(3px);box-shadow:0 1px 0 #14050a,0 4px 8px rgba(0,0,0,.4),inset 0 0 0 2px rgba(217,168,74,.35)}
+.tbtn:disabled{opacity:.4;cursor:default;transform:none}
+.tbtn svg{width:28px;height:28px;flex:none}
+.tbtn.ico{padding:0}
+.tbtn.on{box-shadow:0 4px 0 #14050a,0 8px 14px rgba(0,0,0,.45),inset 0 0 0 3px var(--gilt-hi);color:var(--gilt-hi)}
+.tbtn.armed{background:linear-gradient(180deg,#e0503d,#9c2415);box-shadow:0 4px 0 #4a0d05,0 8px 14px rgba(0,0,0,.45)}
+#mark{height:66px;display:flex;align-items:center;padding:0 26px;border-radius:6px;color:#3a2408;font:34px/1 var(--disp);letter-spacing:.5px;
+  background:linear-gradient(180deg,var(--gilt-hi),var(--gilt) 50%,#9a6d22);box-shadow:0 4px 0 #563a0c,0 8px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 3px rgba(90,58,12,.35);
+  text-shadow:0 1px 0 rgba(255,255,255,.45)}
+#roundplate{height:66px;display:flex;align-items:center;gap:16px;padding:0 22px;border-radius:10px;background:linear-gradient(180deg,#2a0f17,#160609);
+  box-shadow:inset 0 0 0 2px rgba(217,168,74,.5),inset 0 3px 8px rgba(0,0,0,.6),0 6px 12px rgba(0,0,0,.4);font:700 26px var(--ui)}
+#roundplate b{font:800 40px/1 var(--ui);color:var(--gilt-hi)}
+#bulbs{display:flex;gap:7px}
+#bulbs i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6b5030,#2c1f12);box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+#bulbs i.lit{background:radial-gradient(circle at 40% 35%,#fffbe6,#ffd36b 55%,#d88a18);box-shadow:0 0 10px 2px rgba(255,200,90,.7)}
+
+/* timer: a brass stage clock */
+#dial{position:relative;width:92px;height:92px;margin-top:6px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 30%,var(--gilt-hi),var(--gilt) 45%,#7a5416 100%);box-shadow:0 5px 0 #4a300a,0 10px 16px rgba(0,0,0,.5)}
+#dial .face{position:absolute;inset:8px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2b1017,#0e0406);box-shadow:inset 0 3px 8px rgba(0,0,0,.8)}
+#dial svg{position:absolute;inset:8px;width:76px;height:76px;transform:rotate(-90deg)}
+#dial .trk{fill:none;stroke:rgba(255,255,255,.08);stroke-width:6}
+#dial .arc{fill:none;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .9s linear,stroke .3s}
+#dial .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 38px/1 var(--ui);color:var(--ivory)}
+#dial.urgent{animation:dialthrob .5s ease-in-out infinite alternate}
+@keyframes dialthrob{to{transform:scale(1.08);box-shadow:0 5px 0 #4a300a,0 0 26px 6px rgba(255,74,58,.6)}}
+
+/* ---------- the theatre (hero) ---------- */
+#theatre{position:absolute;left:40px;top:100px;width:1440px;height:650px;z-index:3;border-radius:28px 28px 10px 10px;padding:18px;
+  background:linear-gradient(180deg,var(--gilt-hi),var(--gilt) 18%,#a8782a 60%,var(--gilt-d));
+  box-shadow:0 0 0 3px #4d3208,0 26px 50px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.25)}
+.noteams #theatre{width:1840px}
+#theatre::before{content:"";position:absolute;inset:7px;border-radius:22px 22px 6px 6px;border:2px solid rgba(90,58,12,.55);pointer-events:none}
+#felt{position:absolute;inset:18px;border-radius:12px 12px 4px 4px;overflow:hidden;
+  background:radial-gradient(ellipse 60% 70% at 50% 18%,rgba(255,228,160,.24),rgba(255,228,160,0) 70%),
+    repeating-radial-gradient(circle at 30% 40%,rgba(255,255,255,.018) 0 1px,rgba(0,0,0,.02) 1px 3px),
+    linear-gradient(180deg,#1a6f68,var(--felt) 45%,var(--felt-d));
+  box-shadow:inset 0 0 0 4px #0b2a27,inset 0 0 70px rgba(0,0,0,.6)}
+#board{position:absolute;left:100px;right:100px;top:86px;bottom:40px}
+.valance{position:absolute;left:18px;right:18px;top:18px;height:56px;z-index:6;pointer-events:none;border-radius:12px 12px 0 0;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0,rgba(0,0,0,0) 30px,rgba(255,255,255,.08) 50px,rgba(0,0,0,0) 70px,rgba(0,0,0,.35) 100px),linear-gradient(180deg,var(--velvet-hi),var(--velvet) 60%,var(--velvet-d));
+  box-shadow:0 10px 18px rgba(0,0,0,.45)}
+.valance::after{content:"";position:absolute;left:0;right:0;bottom:-30px;height:32px;
+  background:radial-gradient(circle at 50% 0,var(--velvet-d) 0 46px,transparent 47px) 0 -16px/100px 48px repeat-x}
+.valance::before{content:"";position:absolute;left:0;right:0;bottom:-4px;height:8px;z-index:1;background:repeating-linear-gradient(90deg,var(--gilt-hi) 0 4px,var(--gilt-d) 4px 8px)}
+.curtain{position:absolute;top:18px;bottom:18px;width:calc(50% - 16px);z-index:5;pointer-events:none;
+  transition:transform .95s cubic-bezier(.62,0,.22,1);
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0,rgba(0,0,0,.08) 26px,rgba(255,220,220,.12) 46px,rgba(0,0,0,.08) 66px,rgba(0,0,0,.45) 92px),
+    linear-gradient(180deg,var(--velvet-hi),var(--velvet) 35%,var(--velvet-d))}
+.curtain::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;
+  background:repeating-linear-gradient(90deg,var(--gilt-hi) 0 3px,var(--gilt) 3px 5px,var(--gilt-d) 5px 7px);
+  -webkit-mask:linear-gradient(180deg,#000 30%,rgba(0,0,0,.6));mask:linear-gradient(180deg,#000 30%,rgba(0,0,0,.6))}
+.curtain.l{left:18px;transform-origin:left center;border-radius:12px 0 0 4px;box-shadow:14px 0 26px rgba(0,0,0,.45)}
+.curtain.r{right:18px;transform-origin:right center;border-radius:0 12px 4px 0;box-shadow:-14px 0 26px rgba(0,0,0,.45)}
+#theatre.open .curtain{transform:scaleX(.085)}
+#theatre.instant .curtain,#theatre.instant #medal{transition:none!important}
+#medal{position:absolute;left:50%;top:52%;z-index:7;transform:translate(-50%,-50%);min-width:360px;padding:26px 54px 22px;text-align:center;border-radius:50%/44%;
+  background:radial-gradient(ellipse at 50% 30%,#2e1118,#12060a);color:var(--gilt-hi);transition:opacity .35s,transform .35s;pointer-events:none;
+  box-shadow:0 0 0 8px var(--gilt),0 0 0 11px var(--gilt-d),0 18px 30px rgba(0,0,0,.6),inset 0 0 22px rgba(0,0,0,.8)}
+#medal .big{font:76px/1 var(--disp)}
+#medal .small{margin-top:8px;font:700 24px var(--ui);color:var(--ivory);opacity:.85}
+#theatre.open #medal{opacity:0;transform:translate(-50%,-40%) scale(.9)}
+#medal.gone{opacity:0}
+
+/* emoji chips */
+.tok{position:absolute;z-index:2}
+.tok .bob{position:absolute;inset:0}
+.tok .chip{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 34% 27%,rgba(255,255,255,.85),rgba(255,255,255,0) 30%),radial-gradient(circle at 50% 62%,#fff8e6,#e2cfa4 78%,#b89a62 100%);
+  box-shadow:0 5px 0 #7d6233,0 11px 14px rgba(0,0,0,.55),inset 0 0 0 4px #c99a46,inset 0 0 0 6px rgba(90,58,12,.25),inset 0 -5px 7px rgba(0,0,0,.18)}
+.tok .em{font-size:var(--fs,60px);line-height:1;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25));user-select:none}
+.tok.hl{z-index:3}
+.tok.hl .chip{box-shadow:0 5px 0 #7d6233,0 11px 14px rgba(0,0,0,.55),inset 0 0 0 4px #c99a46,0 0 0 7px var(--gilt-hi),0 0 40px 14px rgba(255,214,120,.7)}
+.tok.hl .bob{animation:bob 1.1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-8px)}}
+.tok.ghost .chip{background:radial-gradient(circle,rgba(255,255,255,.14),rgba(255,255,255,.04));box-shadow:none;outline:5px dashed var(--danger);outline-offset:3px}
+.tok.ghost .em{opacity:.5;filter:grayscale(1)}
+.tok .chip.squash{animation:squash .42s cubic-bezier(.3,1.5,.5,1)}
+@keyframes squash{0%{transform:scale(1.18,.78)}55%{transform:scale(.94,1.06)}100%{transform:none}}
+.tok .tag{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%) rotate(-3deg);white-space:nowrap;z-index:4;
+  padding:3px 14px 5px;border-radius:6px;background:linear-gradient(180deg,#fbf3df,#e6d3a8);color:var(--ink);font:800 28px/1.1 var(--ui);
+  box-shadow:0 4px 0 #9b8050,0 8px 12px rgba(0,0,0,.45);animation:tagin .4s cubic-bezier(.3,1.5,.5,1) both}
+.tok .tag::before{content:"";position:absolute;left:50%;top:-9px;width:4px;height:12px;margin-left:-2px;background:var(--gilt-d);border-radius:2px}
+@keyframes tagin{from{transform:translateX(-50%) translateY(-14px) scale(.6);opacity:0}}
+.tok .num{position:absolute;right:-12px;top:-12px;width:50px;height:50px;border-radius:50%;z-index:5;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,#e04a5c,var(--velvet) 70%);color:var(--ivory);font:800 28px/1 var(--ui);
+  box-shadow:0 3px 0 var(--velvet-d),0 0 0 3px var(--gilt-hi),0 6px 10px rgba(0,0,0,.5);animation:numin .35s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes numin{from{transform:scale(2.4);opacity:0}}
+
+/* time's up stamp and team pennant */
+.stamp{position:absolute;left:50%;top:50%;z-index:9;pointer-events:none;padding:16px 40px 10px;border:7px double var(--danger);border-radius:14px;
+  color:var(--danger);font:104px/1 var(--disp);text-align:center;white-space:nowrap;transform:translate(-50%,-50%) rotate(-8deg);background:rgba(20,6,8,.55);
+  text-shadow:0 0 18px rgba(255,74,58,.45);animation:slam .42s cubic-bezier(.2,1.4,.4,1) both}
+.stamp small{display:block;margin-top:6px;font:800 30px var(--ui);color:var(--ivory)}
+@keyframes slam{from{transform:translate(-50%,-50%) rotate(-8deg) scale(3.2);opacity:0}}
+.pennant{position:absolute;left:46px;top:96px;z-index:9;pointer-events:none;width:300px;height:150px;display:flex;align-items:center;gap:16px;padding:0 0 18px 26px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 80%,#fff),var(--tc) 35%,color-mix(in srgb,var(--tc) 70%,#000));color:var(--bi);
+  clip-path:polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);filter:drop-shadow(0 8px 10px rgba(0,0,0,.5));
+  font:56px/1 var(--disp);animation:unfurl .7s cubic-bezier(.3,1.1,.4,1) both}
+.pennant::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:linear-gradient(90deg,var(--gilt-d),var(--gilt-hi),var(--gilt-d))}
+.pennant .emb{width:84px;height:84px;font-size:50px;box-shadow:0 0 0 4px rgba(255,255,255,.6),0 4px 0 rgba(0,0,0,.3)}
+@keyframes unfurl{from{clip-path:polygon(0 0,0 0,0 50%,0 100%,0 100%)}}
+.wrap-pennant{position:absolute;inset:0;z-index:9;pointer-events:none;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+
+/* ---------- team plaques ---------- */
+#teams{position:absolute;left:1500px;top:100px;width:380px;height:650px;z-index:3;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.noteams #teams{display:none}
+.plaque{position:relative;display:flex;align-items:center;gap:14px;height:var(--ph,100px);padding:0 12px 0 14px;border-radius:14px;
+  background:linear-gradient(180deg,#2e1119,#18070c);box-shadow:inset 0 0 0 2px rgba(217,168,74,.35),0 6px 0 #0c0306,0 12px 18px rgba(0,0,0,.45);transition:box-shadow .3s}
+.plaque::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:7px;border-radius:0 6px 6px 0;background:var(--tc)}
+.plaque.lead{box-shadow:inset 0 0 0 3px var(--gilt-hi),0 6px 0 #0c0306,0 0 26px rgba(255,214,120,.45)}
+.plaque .nm{flex:1;min-width:0;font:800 40px/1.05 var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plaque .sc{min-width:60px;text-align:center;font:800 58px/1 var(--ui);color:var(--gilt-hi)}
+.plaque .sc.bump{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{30%{transform:scale(1.55);color:#fff}}
+.plaque .adj{display:flex;flex-direction:column;gap:6px}
+.plaque .adj button{width:40px;height:36px;border:0;border-radius:8px;cursor:pointer;font:800 24px/1 var(--ui);background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(217,168,74,.3)}
+.plaque .adj button:active{transform:translateY(2px)}
+.emb{flex:none;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1;
+  background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.55),rgba(255,255,255,0) 32%),radial-gradient(circle at 50% 62%,var(--tc),color-mix(in srgb,var(--tc) 50%,#000) 105%);
+  box-shadow:0 3px 0 color-mix(in srgb,var(--tc) 45%,#000),0 6px 9px rgba(0,0,0,.45),inset 0 -3px 5px rgba(0,0,0,.25)}
+
+/* ---------- bottom bar: marquee, actions, award ---------- */
+#marquee{position:absolute;left:40px;top:762px;width:1260px;height:180px;z-index:3;border-radius:16px;padding:26px 40px;text-align:center;
+  display:flex;flex-direction:column;justify-content:center;gap:2px;
+  background:radial-gradient(ellipse at 50% 0,#3a1520,#14060a 75%);box-shadow:0 0 0 6px var(--gilt),0 0 0 9px var(--gilt-d),0 18px 30px rgba(0,0,0,.55),inset 0 0 30px rgba(0,0,0,.7)}
+.noteams #marquee{width:1260px}
+#marquee::before,#marquee::after{content:"";position:absolute;left:14px;right:14px;height:14px;pointer-events:none;
+  background:radial-gradient(circle,#fffbe6 0 3px,#ffc65a 4px,rgba(255,170,40,.35) 6px,transparent 7.5px) 0 0/30px 14px repeat-x}
+#marquee::before{top:5px}
+#marquee::after{bottom:5px;background-position:15px 0;animation:chase 1.6s steps(1) infinite}
+@keyframes chase{50%{opacity:.35}}
+#mq-phase{font:800 24px/1.1 var(--ui);color:var(--gilt-hi)}
+#marquee.spelled #mq-phase{display:none}
+#mq-main{font:58px/1.06 var(--disp);color:#fff6e0;text-shadow:0 0 22px rgba(255,200,110,.35)}
+#mq-sub{font:700 29px/1.15 var(--ui);color:var(--ivory);opacity:.9}
+#mq-spell{font:800 30px/1.15 var(--ui);letter-spacing:3px;color:#8fe3da;white-space:pre}
+#marquee.swap #mq-main{animation:mqin .45s cubic-bezier(.3,1.3,.5,1)}
+@keyframes mqin{from{transform:translateY(16px) scale(.96);opacity:0}}
+#acts{position:absolute;left:1330px;top:762px;width:550px;height:180px;z-index:3;display:flex;align-items:center;justify-content:center}
+.act{min-width:420px;height:112px;padding:0 40px;border:0;border-radius:20px;cursor:pointer;font:46px/1 var(--disp);
+  background:linear-gradient(180deg,var(--a1),var(--a2));color:var(--ai,#2c1a05);
+  box-shadow:0 9px 0 var(--edge),0 18px 28px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.45);transition:transform .12s,box-shadow .12s;
+  animation:actin .45s cubic-bezier(.3,1.4,.5,1) both}
+.act:active{transform:translateY(7px);box-shadow:0 2px 0 var(--edge),0 8px 14px rgba(0,0,0,.4)}
+.act:disabled{filter:saturate(.3) brightness(.7);cursor:default}
+.act .k{display:block;margin-top:8px;font:700 20px var(--ui);opacity:.7}
+.act.brass{--a1:#f7de97;--a2:#c4922f;--edge:#6b4810}
+.act.ember{--a1:#ffb15a;--a2:#e0561c;--edge:#7a2508;--ai:#2b0c02}
+.act.glow{animation:actin .45s cubic-bezier(.3,1.4,.5,1) both,breathe 2.2s ease-in-out .5s infinite}
+@keyframes actin{from{transform:translateY(30px) scale(.92);opacity:0}}
+@keyframes breathe{50%{box-shadow:0 9px 0 var(--edge),0 18px 28px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.45),0 0 36px 8px rgba(255,190,90,.55)}}
+#award{position:absolute;left:40px;right:40px;top:956px;height:84px;z-index:3;display:flex;align-items:center;justify-content:center;gap:14px}
+#award .lbl{font:800 30px var(--ui);color:var(--gilt-hi);margin-right:6px}
+.aw{display:flex;align-items:center;gap:12px;height:76px;padding:0 22px 0 10px;border:0;border-radius:14px;cursor:pointer;font:800 30px var(--ui);
+  background:linear-gradient(180deg,#3a1520,#1d0a0f);box-shadow:inset 0 0 0 2px rgba(217,168,74,.35),0 6px 0 #0c0306,0 10px 16px rgba(0,0,0,.45);
+  transition:transform .12s,box-shadow .12s;animation:actin .4s cubic-bezier(.3,1.4,.5,1) both;max-width:330px}
+.aw .emb{width:54px;height:54px;font-size:30px}
+.aw .k{font:700 20px var(--ui);opacity:.6}
+.aw .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aw:active{transform:translateY(5px);box-shadow:inset 0 0 0 2px rgba(217,168,74,.35),0 1px 0 #0c0306}
+.aw.chosen{background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 80%,#fff),var(--tc));color:var(--bi);box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),0 6px 0 color-mix(in srgb,var(--tc) 40%,#000),0 0 24px color-mix(in srgb,var(--tc) 60%,transparent)}
+.aw.nobody{padding-left:22px}
+#keys{position:absolute;left:40px;right:40px;bottom:12px;height:34px;z-index:2;display:flex;align-items:center;justify-content:center;gap:28px;font:600 20px var(--ui);color:var(--ivory);opacity:.75}
+#keys kbd{display:inline-block;min-width:34px;padding:3px 9px;margin-right:6px;border-radius:6px;text-align:center;font:800 18px var(--ui);color:var(--ink);background:linear-gradient(180deg,#fbf3df,#d9c494);box-shadow:0 3px 0 #8f7444}
+.has-award #keys{display:none}
+
+/* ---------- fx layers ---------- */
+#flash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:70;background:radial-gradient(ellipse at center,rgba(255,60,40,0) 30%,rgba(255,40,30,.85) 100%)}
+#fx{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:none;z-index:90}
+.banner{position:absolute;left:-80px;right:-80px;top:360px;height:180px;z-index:75;pointer-events:none;display:flex;align-items:center;justify-content:center;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0,rgba(0,0,0,0) 40px,rgba(255,255,255,.08) 70px,rgba(0,0,0,0) 100px,rgba(0,0,0,.22) 140px),linear-gradient(180deg,var(--velvet-hi),var(--velvet) 50%,var(--velvet-d));
+  transform:skewX(-12deg);box-shadow:0 -8px 0 var(--gilt),0 8px 0 var(--gilt),0 -11px 0 var(--gilt-d),0 11px 0 var(--gilt-d),0 26px 40px rgba(0,0,0,.55)}
+.banner .in{transform:skewX(12deg);font:96px/1 var(--disp);color:var(--gilt-hi);text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 24px rgba(255,200,110,.35)}
+
+/* ---------- overlays: black-and-gold deco playbills ---------- */
+.ov{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(10,3,6,.74);animation:ovin .3s ease-out both}
+@keyframes ovin{from{background:rgba(10,3,6,0)}}
+.bill{position:relative;border-radius:10px;padding:44px 54px;color:var(--ivory);animation:billin .55s cubic-bezier(.3,1.3,.5,1) both;
+  background:radial-gradient(ellipse at 50% 0,rgba(217,168,74,.16),rgba(217,168,74,0) 55%),
+    repeating-linear-gradient(115deg,rgba(255,255,255,.012) 0 2px,rgba(0,0,0,0) 2px 7px),linear-gradient(180deg,#1d0b10,#0d0407);
+  box-shadow:0 0 0 4px var(--gilt),0 0 0 7px #0d0407,0 0 0 9px var(--gilt-d),0 40px 80px rgba(0,0,0,.7)}
+.bill::before{content:"";position:absolute;inset:16px;border:2px solid rgba(217,168,74,.55);border-radius:4px;pointer-events:none}
+.fan{position:absolute;width:90px;height:90px;pointer-events:none;opacity:.85}
+.fan.tl{left:10px;top:10px}.fan.tr{right:10px;top:10px;transform:scaleX(-1)}.fan.bl{left:10px;bottom:10px;transform:scaleY(-1)}.fan.br{right:10px;bottom:10px;transform:scale(-1)}
+@keyframes billin{from{transform:translateY(40px) scale(.96);opacity:0}}
+.bill h1{margin:0;font:108px/1 var(--disp);color:var(--gilt-hi);text-shadow:0 4px 0 rgba(0,0,0,.5),0 0 30px rgba(255,200,110,.25)}
+.bill .lede{margin:12px 0 0;font:600 28px var(--ui);opacity:.85}
+.bill h2{margin:0 0 12px;font:800 26px var(--ui);color:var(--gilt-hi)}
+#setup h1{font-size:90px;white-space:nowrap}
+#setup .bill{width:1800px;height:1000px;display:grid;grid-template-columns:860px 1fr;gap:56px;padding:46px 60px}
+.col{display:flex;flex-direction:column;gap:22px;min-height:0;position:relative;z-index:1}
+.tickets{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.ticket{position:relative;height:132px;padding:0 58px 0 0;border:0;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#2c1a05;
+  background:radial-gradient(circle at 0 50%,#0d0407 0 14px,transparent 15px),radial-gradient(circle at 100% 50%,#0d0407 0 14px,transparent 15px),linear-gradient(180deg,#f7de97,#c4922f);
+  box-shadow:0 8px 0 #6b4810,0 16px 24px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.5);transition:transform .12s,box-shadow .12s}
+.ticket:active{transform:translateY(6px);box-shadow:0 2px 0 #6b4810,0 6px 12px rgba(0,0,0,.4)}
+.ticket:disabled{filter:grayscale(.8) brightness(.6);cursor:default}
+.ticket b{font:40px/1 var(--disp)}
+.ticket span{font:700 24px var(--ui)}
+.ticket::after{content:"";position:absolute;top:14px;bottom:14px;right:58px;border-right:3px dashed rgba(107,72,16,.45)}
+.ticket i{position:absolute;right:14px;top:50%;width:30px;height:30px;margin-top:-15px;border-radius:50%;background:var(--dc);box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),0 0 0 3px rgba(107,72,16,.5)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:20px 30px}
+.grp{display:flex;flex-direction:column;gap:10px}
+.grp label,.grp .lab{font:800 24px var(--ui);color:var(--gilt-hi)}
+.seg{display:flex;padding:6px;gap:6px;border-radius:14px;background:#0a0305;box-shadow:inset 0 3px 8px rgba(0,0,0,.8),0 0 0 2px rgba(217,168,74,.3)}
+.seg button{flex:1;height:56px;padding:0 12px;border:0;border-radius:10px;cursor:pointer;font:800 24px var(--ui);background:transparent;color:var(--ivory);opacity:.75;white-space:nowrap}
+.seg button.on{opacity:1;color:#2c1a05;background:linear-gradient(180deg,#f7de97,#c4922f);box-shadow:0 4px 0 #6b4810,inset 0 1px 0 rgba(255,255,255,.5)}
+.names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.nm-in{display:flex;align-items:center;gap:10px;height:66px;padding:0 10px;border-radius:12px;background:#0a0305;box-shadow:inset 0 3px 8px rgba(0,0,0,.8),0 0 0 2px rgba(217,168,74,.3)}
+.nm-in .emb{width:48px;height:48px;font-size:28px}
+.nm-in input{flex:1;min-width:0;height:52px;border:0;background:transparent;color:var(--ivory);font:800 26px var(--ui);outline:none}
+.nm-in:focus-within{box-shadow:inset 0 3px 8px rgba(0,0,0,.8),0 0 0 3px var(--gilt-hi)}
+.cats{display:flex;flex-wrap:wrap;gap:10px}
+.cat{height:56px;padding:0 20px;border:0;border-radius:28px;cursor:pointer;font:800 24px var(--ui);background:#0a0305;color:var(--ivory);opacity:.6;box-shadow:0 0 0 2px rgba(217,168,74,.3)}
+.cat .n{margin-left:8px;font-weight:600;opacity:.75}
+.cat.on{opacity:1;background:linear-gradient(180deg,#1f7a72,#0f4a45);box-shadow:0 0 0 3px #8fe3da,0 4px 0 #062522}
+#pool-note{font:600 22px var(--ui);opacity:.85;min-height:28px}
+#pool-note.warn{color:#ffd36b;opacity:1}
+#pool-note.bad{color:#ff7a6b;opacity:1}
+#wordlist{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-right:8px}
+.wl-row{display:flex;gap:14px;align-items:flex-start}
+.wl-row .lab{flex:none;width:110px;padding-top:8px;font:800 20px var(--ui);color:var(--gilt-hi);text-transform:capitalize}
+.wl-row .list{display:flex;flex-wrap:wrap;gap:8px}
+.vw{display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 12px 0 8px;border-radius:21px;background:rgba(255,255,255,.06);font:700 20px var(--ui)}
+.vw .e{font-size:26px;line-height:1}
+.vw .lv{font:800 14px var(--ui);color:var(--gilt);margin-left:2px}
+.vw.off{opacity:.22}
+#resume{align-self:flex-start;height:70px;padding:0 28px;border:0;border-radius:14px;cursor:pointer;font:800 28px var(--ui);color:#062522;
+  background:linear-gradient(180deg,#8fe3da,#2b9c90);box-shadow:0 6px 0 #0d4a43,0 12px 18px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.5)}
+#resume:active{transform:translateY(5px);box-shadow:0 1px 0 #0d4a43}
+
+#end .bill{width:1320px;max-height:1010px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center}
+#end h1{font-size:96px}
+#winline{display:flex;align-items:center;gap:22px;font:64px/1 var(--disp);color:#fff6e0}
+#winline .emb{width:100px;height:100px;font-size:60px;box-shadow:0 0 0 5px rgba(255,255,255,.55),0 6px 0 rgba(0,0,0,.35)}
+#standings{width:100%;display:grid;grid-template-columns:1fr;gap:10px}
+#standings.two{grid-template-columns:1fr 1fr}
+.st{display:flex;align-items:center;gap:18px;height:68px;padding:0 24px;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 2px rgba(217,168,74,.25);
+  animation:actin .45s cubic-bezier(.3,1.4,.5,1) both;position:relative;z-index:1}
+.st.first{background:rgba(217,168,74,.16);box-shadow:inset 0 0 0 3px var(--gilt-hi)}
+.st .rk{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 28px/1 var(--ui);color:#2c1a05;background:radial-gradient(circle at 35% 30%,#fff1c0,#c4922f)}
+.st .emb{width:54px;height:54px;font-size:30px}
+.st .n{flex:1;text-align:left;font:800 36px var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st .s{font:800 50px/1 var(--ui);color:var(--gilt-hi)}
+.recap{width:100%;text-align:left;position:relative;z-index:1}
+.recap .list{display:flex;flex-wrap:wrap;gap:8px}
+#history{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;text-align:left;max-height:200px;overflow:auto;position:relative;z-index:1}
+.hr{display:flex;gap:12px;align-items:baseline;font:600 21px var(--ui)}
+.hr b{flex:none;color:var(--gilt-hi);font:800 22px var(--ui)}
+.hr .who{opacity:.7}
+.endbtns{display:flex;gap:20px;position:relative;z-index:1}
+.endbtns .act{min-width:340px;height:96px;font-size:40px;animation:none}
+.act.ghost{--a1:#3a1520;--a2:#1d0a0f;--edge:#0c0306;--ai:var(--ivory);box-shadow:0 9px 0 var(--edge),0 18px 28px rgba(0,0,0,.5),inset 0 0 0 2px rgba(217,168,74,.45)}
+
+#debug{position:absolute;left:24px;bottom:60px;z-index:95;width:440px;padding:18px;border-radius:12px;background:rgba(10,3,6,.94);box-shadow:0 0 0 2px var(--gilt);font:600 20px var(--ui)}
+#debug h3{margin:0 0 8px;font:24px var(--disp);color:var(--gilt-hi)}
+#debug .info{margin-bottom:12px;line-height:1.4}
+#debug button{margin:4px 6px 4px 0;height:44px;padding:0 14px;border:0;border-radius:8px;cursor:pointer;font:700 18px var(--ui);background:#3a1520;box-shadow:inset 0 0 0 1px var(--gilt)}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important}
+  .curtain,#medal,#dial .arc{transition-duration:.01s!important}
+}
 </style>
-<script>
-  (function () {
-    try {
-      var saved = localStorage.getItem('theme');
-      if (saved) document.documentElement.setAttribute('data-theme', saved);
-      else document.documentElement.setAttribute('data-theme', 'dark');
-    } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
-  })();
-</script>
 </head>
 <body>
-<a class="corner-link back-link" href="../">← Game Hub</a>
-<button class="corner-link theme-toggle" id="theme-toggle" title="Light / dark" aria-label="Toggle light or dark theme">🌙</button>
-<div class="bg-blob bg-blob-1"></div>
-<div class="bg-blob bg-blob-2"></div>
-<div class="bg-blob bg-blob-3"></div>
+<div id="stage">
+  <svg id="scene" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div id="shaker">
+    <header id="top">
+      <a class="back-link" href="../">← Game Hub</a>
+      <div id="mark">What Changed?</div>
+      <div id="roundplate"><span>Round <b id="rn">1</b> of <span id="rt">5</span></span><div id="bulbs"></div></div>
+      <div class="spacer"></div>
+      <div id="dial" aria-label="Timer"><div class="face"></div>
+        <svg viewBox="0 0 76 76"><circle class="trk" cx="38" cy="38" r="31"/><circle class="arc" id="arc" cx="38" cy="38" r="31"/></svg>
+        <div class="t" id="dial-t">–</div></div>
+      <div class="spacer"></div>
+      <button class="tbtn" id="pause-btn" type="button" title="Pause (P)"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span>Pause</span></button>
+      <button class="tbtn" id="undo-btn" type="button" title="Undo (U)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
+      <button class="tbtn" id="quit-btn" type="button" title="Quit (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Quit</span></button>
+      <span data-music-controls="#mute-btn" style="display:contents"></span>
+      <button class="tbtn ico" id="mute-btn" type="button" title="Sound (M)" aria-label="Sound"></button>
+      <button class="tbtn ico" id="theme-btn" type="button" title="Theme (T)" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+    </header>
 
-<div class="game-wrapper">
-<div class="glass-card">
+    <section id="theatre">
+      <div id="felt"><div id="board"></div></div>
+      <div class="curtain l"></div><div class="curtain r"></div>
+      <div class="valance"></div>
+      <div id="medal"><div class="big" id="medal-big">Round 1</div><div class="small" id="medal-small">Raise the curtain to start</div></div>
+    </section>
+    <aside id="teams" aria-label="Scores"></aside>
 
-  <!-- DIFFICULTY SCREEN -->
-  <div id="screen-difficulty" class="screen active">
-    <h1 class="game-title">What Changed?</h1>
-    <p class="game-subtitle">Spot the difference. Beat the clock. Trust your memory.</p>
-    <div class="divider"></div>
-    <div class="diff-grid">
-      <button class="diff-btn easy" id="btn-easy">
-        <span class="diff-btn-icon">🟢</span>
-        <span class="diff-btn-label">Easy</span>
-        <span class="diff-btn-sub">10 emojis</span>
-      </button>
-      <button class="diff-btn medium" id="btn-medium">
-        <span class="diff-btn-icon">🟡</span>
-        <span class="diff-btn-label">Medium</span>
-        <span class="diff-btn-sub">15 emojis</span>
-      </button>
-      <button class="diff-btn hard" id="btn-hard">
-        <span class="diff-btn-icon">🔴</span>
-        <span class="diff-btn-label">Hard</span>
-        <span class="diff-btn-sub">20 emojis</span>
-      </button>
-    </div>
-    <div class="settings-row">
-      <div class="setting-group">
-        <label class="setting-label">⏱ Timer Duration</label>
-        <select class="setting-select" id="sel-timer">
-          <option value="10">10 seconds</option>
-          <option value="20" selected>20 seconds</option>
-          <option value="30">30 seconds</option>
-          <option value="40">40 seconds</option>
-          <option value="60">60 seconds</option>
-        </select>
-      </div>
-      <div class="setting-group">
-        <label class="setting-label">🎯 Rounds</label>
-        <select class="setting-select" id="sel-rounds">
-          <option value="3">3 rounds</option>
-          <option value="5" selected>5 rounds</option>
-          <option value="10">10 rounds</option>
-        </select>
-      </div>
-      <div class="setting-group">
-        <label class="setting-label">🔀 Shuffle Mode</label>
-        <select class="setting-select" id="sel-shuffle">
-          <option value="0">Off</option>
-          <option value="1">On</option>
-        </select>
-      </div>
-      <div class="setting-group">
-        <label class="setting-label">👥 Teams</label>
-        <select class="setting-select" id="sel-teams">
-          <option value="0">No teams</option>
-          <option value="2" selected>2 teams</option>
-          <option value="3">3 teams</option>
-          <option value="4">4 teams</option>
-          <option value="5">5 teams</option>
-          <option value="6">6 teams</option>
-        </select>
-      </div>
-    </div>
-    <div class="team-names" id="team-names"></div>
-
-    <div class="divider"></div>
-
-    <div class="settings-row">
-      <div class="setting-group">
-        <label class="setting-label">📚 Word Level</label>
-        <select class="setting-select" id="sel-level">
-          <option value="all" selected>A1 + A2</option>
-          <option value="A1">A1 only</option>
-        </select>
-      </div>
-      <div class="setting-group">
-        <label class="setting-label">🔤 Name It Rounds</label>
-        <select class="setting-select" id="sel-nameit">
-          <option value="1" selected>On</option>
-          <option value="0">Off</option>
-        </select>
-      </div>
-      <div class="setting-group">
-        <label class="setting-label">✏️ Spelling Mode</label>
-        <select class="setting-select" id="sel-spelling">
-          <option value="0" selected>Off</option>
-          <option value="1">On — teams must spell it</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="cat-filter" id="cat-filter" role="group" aria-label="Emoji categories in play"></div>
-    <div class="pool-note" id="pool-note"></div>
-    <div class="divider"></div>
-    <div class="catalog" id="emoji-catalog"></div>
+    <section id="marquee" aria-live="polite">
+      <div id="mq-phase">Round 1 of 5</div>
+      <div id="mq-main">Ready?</div>
+      <div id="mq-sub"></div>
+      <div id="mq-spell" class="hidden"></div>
+    </section>
+    <section id="acts"></section>
+    <section id="award" class="hidden"></section>
+    <div id="keys"><span><kbd>Space</kbd>next step</span><span><kbd>H</kbd>answer</span><span><kbd>1–6</kbd>award</span><span><kbd>0</kbd>nobody</span><span><kbd>P</kbd>pause</span><span><kbd>U</kbd>undo</span><span><kbd>Esc</kbd>quit</span></div>
   </div>
+  <div id="flash"></div>
+  <canvas id="fx" width="1920" height="1080"></canvas>
 
-  <!-- GAME SCREEN -->
-  <div id="screen-game" class="screen">
-    <div class="game-header">
-      <span class="round-badge" id="round-display">Round 1</span>
-      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
-      <div class="timer-wrap">
-        <svg class="timer-svg" width="64" height="64" viewBox="0 0 64 64">
-          <circle class="timer-track" cx="32" cy="32" r="28"/>
-          <circle class="timer-ring" id="timer-ring" cx="32" cy="32" r="28" stroke="url(#timerGrad)"
-            stroke-dasharray="175.93" stroke-dashoffset="0"/>
-          <defs>
-            <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#7c5cfc"/>
-              <stop offset="100%" stop-color="#fc5c7d"/>
-            </linearGradient>
-          </defs>
-        </svg>
-        <div class="timer-text" id="timer-text">—</div>
-      </div>
-    </div>
-
-    <div class="table-row">
-      <div class="scoreboard" id="scoreboard"></div>
-      <div class="controls">
-        <button class="mini-btn" id="btn-pause">⏸ Pause</button>
-        <button class="mini-btn" id="btn-undo">↶ Undo</button>
-        <button class="mini-btn" id="btn-quit">✕ Quit</button>
-      </div>
-    </div>
-
-    <div class="phase-banner" id="phase-banner">Get ready…</div>
-    <div id="emoji-grid" class="emoji-grid invisible"></div>
-
-    <div id="go-wrap">
-      <button class="btn btn-go" id="btn-go">GO →</button>
-    </div>
-
-    <div id="question-area" class="hidden" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.4vh,14px);">
-      <div class="question-card">
-        <div class="question-text" id="question-text"></div>
-        <button class="btn btn-answer" id="btn-answer">Reveal Answer</button>
-      </div>
-      <div class="answer-reveal hidden" id="answer-display" aria-live="polite"></div>
-      <div class="spell-line hidden" id="spell-line"></div>
-      <div class="reveal-row">
-        <div class="award-panel hidden" id="award-panel">
-          <span class="award-label">Who got it?</span>
-          <div class="award-btns" id="award-btns"></div>
+  <div class="ov" id="setup">
+    <div class="bill">
+      <div class="col">
+        <div>
+          <h1>What Changed?</h1>
+          <p class="lede">Watch the stage. The curtain closes. Something changes. Say what it is in English.</p>
         </div>
-        <button class="btn btn-primary hidden" id="btn-next">Next →</button>
+        <button id="resume" class="hidden" type="button"></button>
+        <div class="grp"><div class="lab">Pick a stage size to start</div>
+          <div class="tickets">
+            <button class="ticket" type="button" data-diff="easy" style="--dc:#58d48a"><b>Easy</b><span>10 emojis</span><i></i></button>
+            <button class="ticket" type="button" data-diff="medium" style="--dc:#ffcf4d"><b>Medium</b><span>15 emojis</span><i></i></button>
+            <button class="ticket" type="button" data-diff="hard" style="--dc:#ff5a4a"><b>Hard</b><span>20 emojis</span><i></i></button>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="grp"><div class="lab">Seconds to look</div><div class="seg" id="seg-timer"></div></div>
+          <div class="grp"><div class="lab">Rounds</div><div class="seg" id="seg-rounds"></div></div>
+        </div>
+        <div class="grp"><div class="lab">Teams</div><div class="seg" id="seg-teams"></div></div>
+        <div class="names" id="names"></div>
+      </div>
+      <div class="col">
+        <div class="row2">
+          <div class="grp"><div class="lab">Word level</div><div class="seg" id="seg-level"></div></div>
+          <div class="grp"><div class="lab">Name it rounds</div><div class="seg" id="seg-nameit"></div></div>
+        </div>
+        <div class="grp"><div class="lab">Spelling</div><div class="seg" id="seg-spell"></div></div>
+        <div class="grp"><div class="lab">Emoji groups in play</div><div class="cats" id="cats"></div><div id="pool-note"></div></div>
+        <div class="grp" style="flex:1;min-height:0"><div class="lab">Word list</div><div id="wordlist"></div></div>
       </div>
     </div>
+  </div>
 
-    <div class="kbd-hints">
-      <b>Space</b> go / reveal / next · <b>H</b> reveal · <b>1–6</b> award · <b>0</b> nobody · <b>P</b> pause · <b>U</b> undo · <b>Esc</b> quit
+  <div class="ov hidden" id="end">
+    <div class="bill">
+      <h1 id="end-title">Final curtain</h1>
+      <div id="winline"></div>
+      <div id="standings"></div>
+      <div class="recap" id="recap"><h2>Words from this show</h2><div class="list" id="recap-list"></div></div>
+      <div id="history"></div>
+      <div class="endbtns">
+        <button class="act brass" id="again-btn" type="button">Play again</button>
+        <button class="act ghost" id="menu-btn" type="button">Change settings</button>
+      </div>
     </div>
   </div>
 
-  <!-- END SCREEN -->
-  <div id="screen-end" class="screen">
-    <div class="end-title">Game Complete! 🎉</div>
-    <div class="score-display" id="end-score">0</div>
-    <div class="score-label" id="end-score-label">rounds completed</div>
-    <div class="standings" id="standings"></div>
-    <div class="word-recap hidden" id="word-recap">
-      <div class="word-recap-title">Words from this game</div>
-      <div class="word-recap-list" id="word-recap-list"></div>
-    </div>
-    <div class="round-history" id="round-history"></div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
-      <button class="btn btn-primary" id="btn-play-again">Play Again</button>
-      <button class="btn btn-ghost" id="btn-change-diff">Change Difficulty</button>
-    </div>
-  </div>
-
-</div>
+  <div id="debug" class="hidden"><h3>Debug</h3><div class="info" id="dbg-info"></div>
+    <button type="button" data-d="timer">Finish timer</button><button type="button" data-d="timeup">Time's up effect</button>
+    <button type="button" data-d="award">Point to team 1</button><button type="button" data-d="end">Jump to end</button></div>
 </div>
 
-<script>
-function emojiContent(e) { return e; }
+<script id="engine">
+/* Pure rules: word pool, round planning and answer text. No DOM; testable in Node. */
+(function (root) {
+  'use strict';
+  var CATEGORIES = {
+    faces:    ["😀","😠","😴","😐","😭","😎","🤩","🥹","😤","😇"],
+    animals:  ["🐶","🐱","🐔","🐟","🐦","🐍","🐒","🐝","🐧","🦁","🐸","🦊","🐻","🦋","🦄"],
+    fruits:   ["🍓","🍌","🍉","🍎","🥑","🍇","🍑","🥝","🍋","🍒"],
+    vehicles: ["🚗","⛵","✈️","🚲","🛴","🚀","🚁","🚂","🚕","🛸"],
+    sports:   ["⚽","⚾","🏀","🏐","🎱","🎾","🥊","🎯","🏆","🎳"]
+  };
+  var ALL = [].concat(CATEGORIES.faces, CATEGORIES.animals, CATEGORIES.fruits, CATEGORIES.vehicles, CATEGORIES.sports);
+  // Singular forms, used as a noun modifier ("how many vehicle emojis?")
+  var CAT_SINGULAR = { faces: 'face', animals: 'animal', fruits: 'fruit', vehicles: 'vehicle', sports: 'sports' };
+  // English name + reading level for every emoji: names are shown on every reveal and recapped at the end.
+  var INFO = {
+    "😀":["happy","A1"],"😠":["angry","A1"],"😴":["sleepy","A1"],"😐":["serious","A2"],"😭":["crying","A1"],
+    "😎":["cool","A1"],"🤩":["excited","A2"],"🥹":["proud","A2"],"😤":["annoyed","A2"],"😇":["innocent","A2"],
+    "🐶":["dog","A1"],"🐱":["cat","A1"],"🐔":["chicken","A1"],"🐟":["fish","A1"],"🐦":["bird","A1"],
+    "🐍":["snake","A1"],"🐒":["monkey","A1"],"🐝":["bee","A2"],"🐧":["penguin","A2"],"🦁":["lion","A1"],
+    "🐸":["frog","A2"],"🦊":["fox","A2"],"🐻":["bear","A1"],"🦋":["butterfly","A2"],"🦄":["unicorn","A2"],
+    "🍓":["strawberry","A2"],"🍌":["banana","A1"],"🍉":["watermelon","A2"],"🍎":["apple","A1"],"🥑":["avocado","A2"],
+    "🍇":["grapes","A2"],"🍑":["peach","A2"],"🥝":["kiwi","A2"],"🍋":["lemon","A1"],"🍒":["cherries","A2"],
+    "🚗":["car","A1"],"⛵":["boat","A1"],"✈️":["plane","A1"],"🚲":["bicycle","A1"],"🛴":["scooter","A2"],
+    "🚀":["rocket","A2"],"🚁":["helicopter","A2"],"🚂":["train","A1"],"🚕":["taxi","A1"],"🛸":["UFO","A2"],
+    "⚽":["football","A1"],"⚾":["baseball","A2"],"🏀":["basketball","A1"],"🏐":["volleyball","A2"],"🎱":["pool","A2"],
+    "🎾":["tennis","A1"],"🥊":["boxing","A2"],"🎯":["darts","A2"],"🏆":["trophy","A2"],"🎳":["bowling","A2"]
+  };
+  // Fixed board sizes so a difficulty label is reproducible between classes.
+  var BOARD_SIZE = { easy: 10, medium: 15, hard: 20 };
+  // Distances in slot-cell units. Bands, not minimums: "any pair far enough apart" made swaps the easiest round.
+  var MOVE_BAND = { easy: [1.6, 3.2], medium: [1.2, 2.4], hard: [1.0, 1.9] };
+  var SWAP_BAND = { easy: [2.2, 3.6], medium: [1.8, 3.0], hard: [1.4, 2.4] };
+  var MIN_POOL = 6, MIN_CAT_PRESENT = 2;
+  var WORD_ROUNDS = ['add_emoji', 'remove_emoji', 'move_emoji', 'swap_emoji', 'name_it'];
+  var VISUAL = ['add_emoji', 'remove_emoji', 'swap_emoji', 'move_emoji'];
 
-const ALL_EMOJIS = [
-  "😀","😠","😴","😐","😭","😎","🤩","🥹","😤","😇",
-  "🐶","🐱","🐔","🐟","🐦","🐍","🐒","🐝","🐧","🦁","🐸","🦊","🐻","🦋","🦄",
-  "🍓","🍌","🍉","🍎","🥑","🍇","🍑","🥝","🍋","🍒",
-  "🚗","⛵","✈️","🚲","🛴","🚀","🚁","🚂","🚕","🛸",
-  "⚽","⚾","🏀","🏐","🎱","🎾","🥊","🎯","🏆","🎳"
-];
+  function rand(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function name(e) { return INFO[e] ? INFO[e][0] : ''; }
+  function level(e) { return INFO[e] ? INFO[e][1] : 'A2'; }
+  function spellOut(w) { return (w || '').toUpperCase().split('').map(function (c) { return c === ' ' ? '/' : c; }).join('-'); }
+  function withName(e) { var n = name(e); return n ? e + ' ' + n : e; }
+  function catOf(e) { for (var c in CATEGORIES) if (CATEGORIES[c].indexOf(e) >= 0) return c; return null; }
 
-const CATEGORIES = {
-  faces:    ["😀","😠","😴","😐","😭","😎","🤩","🥹","😤","😇"],
-  animals:  ["🐶","🐱","🐔","🐟","🐦","🐍","🐒","🐝","🐧","🦁","🐸","🦊","🐻","🦋","🦄"],
-  fruits:   ["🍓","🍌","🍉","🍎","🥑","🍇","🍑","🥝","🍋","🍒"],
-  vehicles: ["🚗","⛵","✈️","🚲","🛴","🚀","🚁","🚂","🚕","🛸"],
-  sports:   ["⚽","⚾","🏀","🏐","🎱","🎾","🥊","🎯","🏆","🎳"]
-};
+  function inPool(e, cfg) {
+    if (cfg.level === 'A1' && level(e) !== 'A1') return false;
+    return cfg.cats.indexOf(catOf(e)) >= 0;
+  }
+  function pool(cfg) { return ALL.filter(function (e) { return inPool(e, cfg); }); }
+  // Largest board the pool can support, leaving room for "add" rounds.
+  function maxBoard(cfg) { return Math.max(4, pool(cfg).length - 3); }
+  function boardSize(cfg) { return Math.min(BOARD_SIZE[cfg.difficulty] || BOARD_SIZE.medium, maxBoard(cfg), pool(cfg).length); }
 
-// Singular forms — used as a noun modifier ("how many vehicle emojis?")
-const CAT_SINGULAR = {
-  faces: 'face', animals: 'animal', fruits: 'fruit',
-  vehicles: 'vehicle', sports: 'sports'
-};
+  function newGame(cfg) {
+    return { cfg: cfg, round: 0, prev: shuffle(pool(cfg)).slice(0, boardSize(cfg)), used: [], openers: ['add_emoji', 'remove_emoji'], nameItDone: false };
+  }
+  // A category is only worth counting if enough of it is on the board.
+  function countable(S) {
+    return Object.keys(CATEGORIES).filter(function (c) {
+      return S.cfg.cats.indexOf(c) >= 0 && S.used.indexOf(c) < 0 &&
+        S.prev.filter(function (e) { return CATEGORIES[c].indexOf(e) >= 0; }).length >= MIN_CAT_PRESENT;
+    });
+  }
+  function oddRoundsLeft(S) { var c = 0; for (var r = S.round + 1; r <= S.cfg.rounds; r++) if (r % 2) c++; return c; }
 
-// English name + reading level for every emoji in the pool. This is what turns
-// the game from "memory puzzle in an English classroom" into a vocabulary
-// recycler: names are shown on every reveal and recapped at the end.
-const EMOJI_INFO = {
-  // faces
-  "😀": { name: "happy",       cefr: "A1" },
-  "😠": { name: "angry",       cefr: "A1" },
-  "😴": { name: "sleepy",      cefr: "A1" },
-  "😐": { name: "serious",     cefr: "A2" },
-  "😭": { name: "crying",      cefr: "A1" },
-  "😎": { name: "cool",        cefr: "A1" },
-  "🤩": { name: "excited",     cefr: "A2" },
-  "🥹": { name: "proud",       cefr: "A2" },
-  "😤": { name: "annoyed",     cefr: "A2" },
-  "😇": { name: "innocent",    cefr: "A2" },
-  // animals
-  "🐶": { name: "dog",         cefr: "A1" },
-  "🐱": { name: "cat",         cefr: "A1" },
-  "🐔": { name: "chicken",     cefr: "A1" },
-  "🐟": { name: "fish",        cefr: "A1" },
-  "🐦": { name: "bird",        cefr: "A1" },
-  "🐍": { name: "snake",       cefr: "A1" },
-  "🐒": { name: "monkey",      cefr: "A1" },
-  "🐝": { name: "bee",         cefr: "A2" },
-  "🐧": { name: "penguin",     cefr: "A2" },
-  "🦁": { name: "lion",        cefr: "A1" },
-  "🐸": { name: "frog",        cefr: "A2" },
-  "🦊": { name: "fox",         cefr: "A2" },
-  "🐻": { name: "bear",        cefr: "A1" },
-  "🦋": { name: "butterfly",   cefr: "A2" },
-  "🦄": { name: "unicorn",     cefr: "A2" },
-  // fruits
-  "🍓": { name: "strawberry",  cefr: "A2" },
-  "🍌": { name: "banana",      cefr: "A1" },
-  "🍉": { name: "watermelon",  cefr: "A2" },
-  "🍎": { name: "apple",       cefr: "A1" },
-  "🥑": { name: "avocado",     cefr: "A2" },
-  "🍇": { name: "grapes",      cefr: "A2" },
-  "🍑": { name: "peach",       cefr: "A2" },
-  "🥝": { name: "kiwi",        cefr: "A2" },
-  "🍋": { name: "lemon",       cefr: "A1" },
-  "🍒": { name: "cherries",    cefr: "A2" },
-  // vehicles
-  "🚗": { name: "car",         cefr: "A1" },
-  "⛵": { name: "boat",        cefr: "A1" },
-  "✈️": { name: "plane",       cefr: "A1" },
-  "🚲": { name: "bicycle",     cefr: "A1" },
-  "🛴": { name: "scooter",     cefr: "A2" },
-  "🚀": { name: "rocket",      cefr: "A2" },
-  "🚁": { name: "helicopter",  cefr: "A2" },
-  "🚂": { name: "train",       cefr: "A1" },
-  "🚕": { name: "taxi",        cefr: "A1" },
-  "🛸": { name: "UFO",         cefr: "A2" },
-  // sports
-  "⚽": { name: "football",    cefr: "A1" },
-  "⚾": { name: "baseball",    cefr: "A2" },
-  "🏀": { name: "basketball",  cefr: "A1" },
-  "🏐": { name: "volleyball",  cefr: "A2" },
-  "🎱": { name: "pool",        cefr: "A2" },
-  "🎾": { name: "tennis",      cefr: "A1" },
-  "🥊": { name: "boxing",      cefr: "A2" },
-  "🎯": { name: "darts",       cefr: "A2" },
-  "🏆": { name: "trophy",      cefr: "A2" },
-  "🎳": { name: "bowling",     cefr: "A2" }
-};
+  function pickType(S) {
+    var ar = ['add_emoji', 'remove_emoji'], r = S.round;
+    // Rounds 1 and 2: one add and one remove, in random order.
+    if (r === 1) { S.openers = shuffle(ar); return S.openers[0]; }
+    if (r === 2) return S.openers[1];
+    if (r % 2) {
+      var canName = S.cfg.nameIt && S.prev.length >= 3;
+      // Name It is the one real production round: force it on the last odd round if it hasn't come up.
+      if (canName && !S.nameItDone && oddRoundsLeft(S) === 0) { S.nameItDone = true; return 'name_it'; }
+      var opts = ['count_total', 'count_total'];
+      countable(S).forEach(function (c) { opts.push('count_category:' + c); });
+      if (S.prev.length >= 2) opts.push('move_emoji', 'swap_emoji');
+      if (canName) opts.push('name_it', 'name_it', 'name_it');
+      var pick = opts[rand(0, opts.length - 1)];
+      if (pick.indexOf('count_category:') === 0) S.used.push(pick.split(':')[1]);
+      if (pick === 'name_it') S.nameItDone = true;
+      return pick;
+    }
+    var p = ar.concat(['move_emoji', 'swap_emoji']);
+    return p[rand(0, p.length - 1)];
+  }
 
-const emojiName = (e) => (EMOJI_INFO[e] && EMOJI_INFO[e].name) || '';
-const emojiLevel = (e) => (EMOJI_INFO[e] && EMOJI_INFO[e].cefr) || 'A2';
-// "frog" -> "F-R-O-G" for spelling mode
-const spellOut = (w) => (w || '').toUpperCase().split('').map(c => c === ' ' ? '/' : c).join('-');
-// "🐸 frog"
-const withName = (e) => { const n = emojiName(e); return n ? `${e} ${n}` : e; };
+  // Plan the round S.round. The swap pair is chosen later by the UI, once positions exist.
+  function plan(S) {
+    var raw = pickType(S);
+    var R = { round: S.round, type: raw, category: null, changed: '', moved: '', swapped: [], names: [], next: S.prev.slice() };
+    if (raw.indexOf('count_category:') === 0) { R.type = 'count_category'; R.category = raw.split(':')[1]; }
+    var next = R.next;
+    if (R.type === 'add_emoji') {
+      var avail = pool(S.cfg).filter(function (e) { return next.indexOf(e) < 0; });
+      if (!avail.length) R.type = 'count_total';
+      else { R.changed = avail[rand(0, avail.length - 1)]; next.push(R.changed); }
+    } else if (R.type === 'remove_emoji') {
+      if (next.length <= 1) R.type = 'count_total';
+      else { var i = rand(0, next.length - 1); R.changed = next[i]; next.splice(i, 1); }
+    } else if (R.type === 'swap_emoji') {
+      if (next.length < 2) R.type = 'count_total';
+    } else if (R.type === 'move_emoji') {
+      if (next.length < 1) R.type = 'count_total'; else R.moved = next[rand(0, next.length - 1)];
+    } else if (R.type === 'name_it') {
+      if (next.length < 3) R.type = 'count_total'; else R.names = shuffle(next).slice(0, 3);
+    }
+    return R;
+  }
 
-// Minimum members of a category that must be on the board before it can be
-// used for a counting question — otherwise the answer is "zero" or "one".
-const MIN_CAT_PRESENT = 2;
+  function counted(R) {
+    if (R.type === 'count_total') return R.next.slice();
+    if (R.type === 'count_category') return R.next.filter(function (e) { return CATEGORIES[R.category].indexOf(e) >= 0; });
+    return [];
+  }
+  function words(R) {
+    if (R.type === 'add_emoji' || R.type === 'remove_emoji') return [R.changed];
+    if (R.type === 'move_emoji') return [R.moved];
+    if (R.type === 'swap_emoji') return R.swapped.slice();
+    if (R.type === 'name_it') return R.names.slice();
+    return [];
+  }
+  function phaseLabel(R) {
+    if (R.type === 'name_it') return 'Name them!';
+    if (R.type === 'count_total' || R.type === 'count_category') return 'How many?';
+    return 'What changed?';
+  }
+  function question(R, spelling) {
+    var q = {
+      add_emoji: 'Which emoji was added?', remove_emoji: 'Which emoji was removed?',
+      swap_emoji: 'Which two emojis swapped places?', move_emoji: 'Which emoji moved?',
+      count_total: 'How many emojis are there?', name_it: 'Name these three in English.'
+    }[R.type] || ('How many ' + (CAT_SINGULAR[R.category] || R.category) + ' emojis are there?');
+    var sub;
+    if (R.type === 'name_it') sub = spelling ? 'Say and spell all three!' : 'Say all three out loud!';
+    else if (R.type === 'swap_emoji') sub = spelling ? 'Say them and spell them in English!' : 'Say them in English!';
+    else if (WORD_ROUNDS.indexOf(R.type) >= 0) sub = spelling ? 'Say it and spell it in English!' : 'Say it in English!';
+    else sub = 'Count from memory!';
+    return { main: q, sub: sub };
+  }
+  function reveal(R) {
+    var main = '', sub = '', n;
+    switch (R.type) {
+      case 'add_emoji': main = withName(R.changed); sub = 'was added.'; break;
+      case 'remove_emoji': main = withName(R.changed); sub = 'was removed.'; break;
+      case 'swap_emoji': main = R.swapped.map(withName).join('  ↔  '); sub = 'swapped places.'; break;
+      case 'move_emoji': main = withName(R.moved); sub = 'moved to a new spot.'; break;
+      case 'count_total': n = R.next.length; main = n + (n === 1 ? ' emoji' : ' emojis'); sub = n === 1 ? 'is on the stage.' : 'are on the stage.'; break;
+      case 'count_category': n = counted(R).length; main = n + ' ' + (CAT_SINGULAR[R.category] || R.category) + (n === 1 ? ' emoji' : ' emojis'); sub = n === 1 ? 'is on the stage.' : 'are on the stage.'; break;
+      case 'name_it': main = R.names.map(withName).join(',  '); sub = 'Did you say them all?'; break;
+    }
+    var text = R.type === 'name_it' ? main : (main + ' ' + sub).replace(/\.$/, '');
+    return { main: main, sub: sub, text: text, words: words(R) };
+  }
 
-// ─── Elements ──────────────────────────────────────────────────────
-const screenDiff = document.getElementById('screen-difficulty');
-const screenGame = document.getElementById('screen-game');
-const screenEnd  = document.getElementById('screen-end');
+  // A swap of neighbors is invisible; a swap across the board is too loud. Pick a pair inside the band.
+  function pickSwapPair(list, pos, cell, diff) {
+    if (list.length < 2) return [];
+    function anyPair() { var i = rand(0, list.length - 1), j = rand(0, list.length - 2); if (j >= i) j++; return [list[i], list[j]]; }
+    if (!pos || !cell) return anyPair();
+    var band = SWAP_BAND[diff] || SWAP_BAND.medium, lo = band[0] * cell, hi = band[1] * cell, pairs = [];
+    for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
+      var a = pos[list[i]], b = pos[list[j]];
+      if (a && b) pairs.push({ p: [list[i], list[j]], d: Math.hypot(a.x - b.x, a.y - b.y) });
+    }
+    if (!pairs.length) return anyPair();
+    var inBand = pairs.filter(function (x) { return x.d >= lo && x.d <= hi; });
+    if (inBand.length) return inBand[rand(0, inBand.length - 1)].p;
+    pairs.sort(function (x, y) { return Math.abs(x.d - lo) - Math.abs(y.d - lo); });
+    return pairs[rand(0, Math.min(2, pairs.length - 1))].p;
+  }
 
-const btnEasy   = document.getElementById('btn-easy');
-const btnMedium = document.getElementById('btn-medium');
-const btnHard   = document.getElementById('btn-hard');
-const selTimer  = document.getElementById('sel-timer');
-const selRounds = document.getElementById('sel-rounds');
-const selShuffle= document.getElementById('sel-shuffle');
-const selLevel    = document.getElementById('sel-level');
-const selNameIt   = document.getElementById('sel-nameit');
-const selSpelling = document.getElementById('sel-spelling');
-const catFilter   = document.getElementById('cat-filter');
-const poolNote    = document.getElementById('pool-note');
-const spellLine   = document.getElementById('spell-line');
-const wordRecap   = document.getElementById('word-recap');
-const wordRecapList = document.getElementById('word-recap-list');
-const selTeams  = document.getElementById('sel-teams');
-const teamNames = document.getElementById('team-names');
+  var WC = {
+    CATEGORIES: CATEGORIES, ALL: ALL, CAT_SINGULAR: CAT_SINGULAR, BOARD_SIZE: BOARD_SIZE, MOVE_BAND: MOVE_BAND, SWAP_BAND: SWAP_BAND,
+    MIN_POOL: MIN_POOL, WORD_ROUNDS: WORD_ROUNDS, VISUAL: VISUAL,
+    rand: rand, shuffle: shuffle, name: name, level: level, spellOut: spellOut, withName: withName, catOf: catOf,
+    inPool: inPool, pool: pool, maxBoard: maxBoard, boardSize: boardSize, newGame: newGame, countable: countable,
+    pickType: pickType, plan: plan, counted: counted, words: words, phaseLabel: phaseLabel, question: question, reveal: reveal,
+    pickSwapPair: pickSwapPair
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = WC; else root.WC = WC;
+})(this);
+</script>
 
-const scoreboardEl = document.getElementById('scoreboard');
-const awardPanel   = document.getElementById('award-panel');
-const awardBtns    = document.getElementById('award-btns');
-const btnPause     = document.getElementById('btn-pause');
-const btnUndo      = document.getElementById('btn-undo');
-const btnQuit      = document.getElementById('btn-quit');
-const standingsEl  = document.getElementById('standings');
-const endScoreLabel= document.getElementById('end-score-label');
-const themeToggle  = document.getElementById('theme-toggle');
+<script id="ui">
+(function () {
+'use strict';
+var WC = window.WC;
+var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var SAVE_KEY = 'whatChanged.save', SETUP_KEY = 'whatChanged.setup', MUTE_KEY = 'whatChanged.muted';
+var TEAM_COLORS = ['#3d8bff', '#ff8a1f', '#b05cff', '#ffd23f', '#ff4f8b', '#3fd17a'];
+var EMBLEMS = ['🎩', '🌹', '🎺', '⭐', '🔔', '🎈'];
+var CATS = Object.keys(WC.CATEGORIES);
 
-const roundDisplay  = document.getElementById('round-display');
-const progressFill  = document.getElementById('progress-fill');
-const timerRing     = document.getElementById('timer-ring');
-const timerText     = document.getElementById('timer-text');
-const phaseBanner   = document.getElementById('phase-banner');
-const emojiGrid     = document.getElementById('emoji-grid');
-const goWrap        = document.getElementById('go-wrap');
-const btnGo         = document.getElementById('btn-go');
-const questionArea  = document.getElementById('question-area');
-const questionText  = document.getElementById('question-text');
-const btnAnswer     = document.getElementById('btn-answer');
-const btnNext       = document.getElementById('btn-next');
-const answerDisplay = document.getElementById('answer-display');
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, reduced ? Math.min(ms, 40) : ms); }); }
+function inkOn(hx) { var n = parseInt(hx.slice(1), 16), l = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; return l > 0.6 ? '#21130a' : '#fff'; }
+function scale() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1; }
+function verb(name, pl, sg) { return /[^s]s$/i.test(name.trim()) ? pl : sg; }
+function emb(t, cls) { return '<span class="emb' + (cls ? ' ' + cls : '') + '" style="--tc:' + t.color + '">' + t.emblem + '</span>'; }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
-const endScore    = document.getElementById('end-score');
-const roundHistory= document.getElementById('round-history');
-const btnPlayAgain   = document.getElementById('btn-play-again');
-const btnChangeDiff  = document.getElementById('btn-change-diff');
-
-// ─── Audio ─────────────────────────────────────────────────────────
-const AudioCtx = window.AudioContext || window.webkitAudioContext;
-let audioCtx = null;
-
-function getAudioCtx() {
-  if (!audioCtx) audioCtx = new AudioCtx();
-  return audioCtx;
-}
-
-function playTone(freq, type, duration, vol = 0.25, delay = 0) {
-  try {
-    const ctx = getAudioCtx();
-    const t = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.type = type; osc.frequency.setValueAtTime(freq, t);
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(vol, t + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    osc.start(t); osc.stop(t + duration);
-  } catch(e) {}
-}
-
-function sfxGo()      { playTone(440,'square',0.08,0.2); playTone(660,'square',0.12,0.2,0.09); }
-function sfxBeep()    { playTone(880,'sine',0.06,0.15); }
-function sfxUrgent()  { playTone(660,'sawtooth',0.12,0.18); }
-function sfxReveal()  { [523,659,784,1047].forEach((f,i)=>playTone(f,'sine',0.15,0.2,i*0.07)); }
-function sfxTransition(){ playTone(330,'triangle',0.2,0.15); }
-
-// ─── State ─────────────────────────────────────────────────────────
-let difficulty = '', numEmojis = 0, timerDuration = 20, totalRounds = 5, shuffleMode = false;
-let round = 0, prevEmojis = [], currEmojis = [];
-let actionType = '', changedEmoji = '', swappedEmojis = [], movedEmoji = '', nameTargets = [];
-let questionDetails = {}, correctAnswer = '';
-let countdownInterval = null, timerFull = 0;
-let usedCategories = new Set();
-let gameHistory = [];
-let openers = ['add_emoji','remove_emoji'];
-let nameItDone = false;
-
-// ─── Teams ─────────────────────────────────────────────────────────
-const TEAM_COLOURS = ['#7c5cfc','#fc5c7d','#43e97b','#56ccf2','#f9cb28','#ff8f4d'];
-let teams = [];          // [{ name, score, color }]
-let roundAward = null;   // team index awarded this round, -1 = nobody, null = undecided
-let undoStack = [];      // score snapshots
-
-// ─── Theme ─────────────────────────────────────────────────────────
-function applyThemeIcon() {
-  const dark = document.documentElement.getAttribute('data-theme') !== 'light';
-  themeToggle.textContent = dark ? '🌙' : '☀️';
-}
-function toggleTheme() {
-  const html = document.documentElement;
-  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+/* ---------- stage scaling & theme ---------- */
+function fit() { document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080)); }
+addEventListener('resize', fit); fit();
+window.toggleTheme = window.toggleTheme || function () {
+  var html = document.documentElement, next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
   html.setAttribute('data-theme', next);
-  try { localStorage.setItem('theme', next); } catch (e) {}
-  applyThemeIcon();
-}
-themeToggle.addEventListener('click', toggleTheme);
+  try { localStorage.setItem('arschul:theme', next); localStorage.setItem('theme', next); } catch (e) {}
+};
+$('theme-btn').onclick = function () { window.toggleTheme(); };
 
-const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
-
-// Fisher-Yates — returns a new array, never mutates the input
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+/* ---------- scene: a plum theatre house with gilt pilasters, follow-spots and a plank floor ---------- */
+function buildScene() {
+  var s = '<defs>' +
+    '<linearGradient id="houseG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--house-b)"/><stop offset=".55" style="stop-color:var(--house-a)"/><stop offset="1" style="stop-color:var(--house-b)"/></linearGradient>' +
+    '<linearGradient id="pilG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>' +
+    '<linearGradient id="beamG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--beam)" stop-opacity="0"/><stop offset=".35" style="stop-color:var(--beam);stop-opacity:var(--beam-a)"/><stop offset="1" style="stop-color:var(--beam)" stop-opacity="0"/></linearGradient>' +
+    '<linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--floor-a)"/><stop offset="1" style="stop-color:var(--floor-b)"/></linearGradient>' +
+    '<radialGradient id="vigG" cx="50%" cy="45%" r="75%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>' +
+    '</defs>';
+  s += '<rect width="1920" height="1080" fill="url(#houseG)"/>';
+  for (var i = 0; i < 9; i++) {
+    var x = 30 + i * 232;
+    s += '<rect x="' + x + '" y="0" width="74" height="780" style="fill:var(--pilaster)"/><rect x="' + x + '" y="0" width="74" height="780" fill="url(#pilG)"/>';
+    for (var f = 0; f < 4; f++) s += '<rect x="' + (x + 12 + f * 15) + '" y="40" width="5" height="700" rx="2.5" fill="#000" opacity=".22"/>';
+    s += '<rect x="' + (x - 8) + '" y="28" width="90" height="14" rx="3" fill="#c9973c" opacity=".55"/><rect x="' + (x - 8) + '" y="742" width="90" height="16" rx="3" fill="#c9973c" opacity=".45"/>';
   }
-  return a;
+  s += '<polygon points="120,0 420,0 980,780 -260,780" fill="url(#beamG)"/><polygon points="1500,0 1800,0 2180,780 940,780" fill="url(#beamG)"/>';
+  s += '<rect y="756" width="1920" height="324" fill="url(#floorG)"/>';
+  for (var p = 0; p < 9; p++) s += '<line x1="0" x2="1920" y1="' + (790 + p * 34 + p * p * 1.4).toFixed(1) + '" y2="' + (790 + p * 34 + p * p * 1.4).toFixed(1) + '" style="stroke:var(--seam)" stroke-width="2"/>';
+  s += '<rect y="752" width="1920" height="8" fill="#c9973c" opacity=".6"/><rect width="1920" height="1080" fill="url(#vigG)"/>';
+  $('scene').innerHTML = s;
 }
+buildScene();
 
-// ─── Vocabulary pool & filters ─────────────────────────────────────
-let activeCats = new Set(Object.keys(CATEGORIES));
-let levelFilter = 'all';
-let nameItOn = true, spellingOn = false;
-let wordsSeen = [];      // English names that came up, for the end-screen recap
-
-// Minimum emojis needed to run a game at all.
-const MIN_POOL = 6;
-
-// Rounds whose answer is one or more emojis — these get the English word
-// prompt, the named reveal, and the spelling line.
-const WORD_ROUNDS = ['add_emoji','remove_emoji','move_emoji','swap_emoji','name_it'];
-
-// Fixed board sizes so a difficulty label is reproducible between classes.
-const BOARD_SIZE = { easy: 10, medium: 15, hard: 20 };
-
-// Distances in slot-cell units, used to close the gap between "move" (was
-// trivially obvious) and "swap" (was nearly invisible). Both are bands, not
-// minimums: taking "any pair far enough apart" made swaps the easiest round
-// of all, because distant pairs vastly outnumber near ones.
-// Swap sits slightly above move because exchanging two emojis reads as a
-// smaller change than one emoji moving into empty space.
-const MOVE_BAND = { easy: [1.6, 3.2], medium: [1.2, 2.4], hard: [1.0, 1.9] };
-const SWAP_BAND = { easy: [2.2, 3.6], medium: [1.8, 3.0], hard: [1.4, 2.4] };
-
-function inPool(e) {
-  if (levelFilter === 'A1' && emojiLevel(e) !== 'A1') return false;
-  return [...activeCats].some(c => CATEGORIES[c].includes(e));
-}
-function poolEmojis() { return ALL_EMOJIS.filter(inPool); }
-
-function readVocabSettings() {
-  levelFilter = selLevel.value;
-  nameItOn = selNameIt.value === '1';
-  spellingOn = selSpelling.value === '1';
-}
-
-function renderCatFilter() {
-  catFilter.innerHTML = '';
-  Object.keys(CATEGORIES).forEach(c => {
-    const b = document.createElement('button');
-    b.className = 'cat-toggle' + (activeCats.has(c) ? ' on' : '');
-    b.setAttribute('aria-pressed', activeCats.has(c) ? 'true' : 'false');
-    b.append(document.createTextNode(c));
-    const n = document.createElement('span');
-    n.className = 'n';
-    n.textContent = CATEGORIES[c].filter(e => levelFilter !== 'A1' || emojiLevel(e) === 'A1').length;
-    b.appendChild(n);
-    b.addEventListener('click', () => {
-      if (activeCats.has(c)) {
-        if (activeCats.size === 1) return;   // never leave zero categories on
-        activeCats.delete(c);
-      } else activeCats.add(c);
-      refreshVocabUI();
-    });
-    catFilter.appendChild(b);
-  });
-}
-
-// Largest board the current pool can support, leaving room for "add" rounds.
-function maxBoard() { return Math.max(4, poolEmojis().length - 3); }
-
-function refreshVocabUI() {
-  readVocabSettings();
-  renderCatFilter();
-  buildCatalogue();
-  const n = poolEmojis().length;
-  const cap = maxBoard();
-  poolNote.className = 'pool-note';
-  if (n < MIN_POOL) {
-    poolNote.classList.add('bad');
-    poolNote.textContent = `Only ${n} emojis in play — turn a category back on or switch to A1 + A2.`;
-  } else {
-    const minFor = { easy: 8, medium: 13, hard: 17 };
-    const ok = ['easy','medium','hard'].filter(dd => cap >= minFor[dd]);
-    poolNote.textContent = `${n} emojis in play · biggest board ${cap} · ` +
-      (ok.length === 3 ? 'all difficulties available'
-        : ok.length ? `${ok.join(' / ')} at full size, the rest capped`
-        : 'boards will be capped to fit');
-    if (ok.length < 3) poolNote.classList.add('warn');
+/* ---------- sound (Web Audio only) ---------- */
+var AC = null, master = null, noiseBuf = null;
+var muted = false; try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) {}
+function audio() {
+  if (!AC) {
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    AC = new C(); master = AC.createGain(); master.gain.value = 0.9; master.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+    var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  [btnEasy, btnMedium, btnHard].forEach(b => { if (b) b.disabled = n < MIN_POOL; });
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
 }
-
-selLevel.addEventListener('change', refreshVocabUI);
-selNameIt.addEventListener('change', readVocabSettings);
-selSpelling.addEventListener('change', readVocabSettings);
-
-// ─── Screens ───────────────────────────────────────────────────────
-function showScreen(el) {
-  [screenDiff, screenGame, screenEnd].forEach(s => { s.classList.remove('active'); s.style.display='none'; });
-  el.style.display = 'flex';
-  requestAnimationFrame(() => el.classList.add('active'));
+addEventListener('pointerdown', audio, true); addEventListener('keydown', audio, true);
+function tone(f, dur, type, vol, delay, f2) {
+  if (muted || !AC) return;
+  var t = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
 }
+function noise(dur, delay, freq, vol, ftype) {
+  if (muted || !AC) return;
+  var t = AC.currentTime + (delay || 0), s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; f.type = ftype || 'bandpass'; f.frequency.value = freq || 1000;
+  g.gain.setValueAtTime(vol || 0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+}
+var sfx = {
+  click: function () { tone(880, 0.05, 'triangle', 0.08); },
+  curtain: function () { noise(0.95, 0, 420, 0.3, 'lowpass'); noise(0.7, 0.08, 1300, 0.06); },
+  go: function () { tone(523, 0.14, 'triangle', 0.12); tone(784, 0.22, 'triangle', 0.12, 0.1); tone(1047, 0.3, 'sine', 0.07, 0.2); },
+  beep: function () { tone(880, 0.07, 'sine', 0.12); },
+  urgent: function () { tone(660, 0.12, 'sawtooth', 0.08); tone(330, 0.12, 'square', 0.04); },
+  reveal: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.3, 'sine', 0.13, i * 0.07); }); },
+  hop: function () { tone(480, 0.12, 'sine', 0.08, 0, 900); },
+  land: function () { noise(0.09, 0, 600, 0.28, 'lowpass'); tone(160, 0.1, 'sine', 0.2, 0, 90); },
+  tick: function (i) { tone(520 + (i || 0) * 60, 0.07, 'triangle', 0.11); noise(0.02, 0, 3500, 0.06); },
+  pop: function () { tone(760, 0.12, 'sine', 0.1, 0, 320); },
+  thud: function () { tone(140, 0.25, 'sine', 0.3, 0, 60); noise(0.12, 0, 400, 0.25, 'lowpass'); },
+  fail: function () {
+    tone(110, 0.8, 'sine', 0.55, 0, 38); noise(0.7, 0, 260, 0.5, 'lowpass'); tone(440, 0.9, 'sawtooth', 0.07, 0.1, 110);
+  },
+  fanfare: function () {
+    [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.4]].forEach(function (n) { tone(n[0], 0.3, 'square', 0.05, n[1]); tone(n[0] / 2, 0.3, 'triangle', 0.09, n[1]); });
+    [1047, 1319, 1568].forEach(function (f) { tone(f, 1, 'triangle', 0.06, 0.56); });
+  },
+  win: function () {
+    [[392, 0], [523, 0.14], [659, 0.28], [784, 0.42], [1047, 0.6], [784, 0.78], [1047, 0.9]].forEach(function (n) { tone(n[0], 0.34, 'square', 0.05, n[1]); tone(n[0] / 2, 0.34, 'triangle', 0.09, n[1]); });
+    [1047, 1319, 1568, 2093].forEach(function (f) { tone(f, 1.6, 'triangle', 0.05, 1.05); });
+  },
+  whoosh: function () { noise(0.55, 0, 700, 0.2); noise(0.4, 0.1, 1400, 0.08); }
+};
+if (window.ArschulMusic && ArschulMusic.hookSfx) ArschulMusic.hookSfx(sfx, { fanfare: 'success', fail: 'fail', win: 'win', whoosh: 'turn' });
+function music(mode) { try { if (window.ArschulMusic && ArschulMusic.setMode) ArschulMusic.setMode(mode); } catch (e) {} }
+function paintMute() {
+  try { if (window.ArschulMusic && ArschulMusic.setMuted) ArschulMusic.setMuted(muted); } catch (e) {}
+  $('mute-btn').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>' +
+    (muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>') + '</svg>';
+}
+function toggleMute() { muted = !muted; try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {} paintMute(); }
+$('mute-btn').onclick = toggleMute;
+paintMute();
 
-// ─── Emoji Catalog ───────────────────────────────────────────────
-function buildCatalogue() {
-  const container = document.getElementById('emoji-catalog');
-  if (!container) return;
-  container.innerHTML = '';
-  const title = document.createElement('div');
-  title.className = 'catalog-title';
-  title.textContent = 'Word list — emojis in this game';
-  container.appendChild(title);
-
-  Object.entries(CATEGORIES).forEach(([name, items]) => {
-    const row = document.createElement('div');
-    row.className = 'cat-row';
-    const label = document.createElement('span');
-    label.className = 'cat-label';
-    label.textContent = name;
-    row.appendChild(label);
-    const wrap = document.createElement('span');
-    wrap.className = 'cat-emojis';
-    items.forEach(e => {
-      const item = document.createElement('span');
-      item.className = 'vocab-item' + (inPool(e) ? '' : ' off');
-      const ve = document.createElement('span'); ve.className = 've'; ve.textContent = emojiContent(e);
-      const vn = document.createElement('span'); vn.className = 'vn'; vn.textContent = emojiName(e);
-      const vl = document.createElement('span'); vl.className = 'vl'; vl.textContent = emojiLevel(e);
-      item.append(ve, vn, vl);
-      wrap.appendChild(item);
+/* ---------- particles, shake, flash ---------- */
+var FX = { parts: [], ctx: $('fx').getContext('2d'), running: false };
+function emit(n, x, y, o) {
+  if (reduced) return;
+  o = o || {};
+  var cols = o.colors || ['#fff'];
+  for (var i = 0; i < n; i++) {
+    var a = (o.angle != null ? o.angle : -Math.PI / 2) + (Math.random() - 0.5) * (o.spread != null ? o.spread : Math.PI * 2);
+    var sp = (o.speed || 6) * (0.35 + Math.random() * 0.85);
+    FX.parts.push({
+      k: o.kind || 'dot', x: x + (Math.random() - 0.5) * (o.w || 0), y: y + (Math.random() - 0.5) * (o.h || 0),
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: o.g != null ? o.g : 0.25, r: (o.size || 4) * (0.6 + Math.random() * 0.8),
+      life: 1, dec: (o.decay || 0.02) * (0.7 + Math.random() * 0.6), c: cols[Math.floor(Math.random() * cols.length)],
+      rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.35
     });
-    row.appendChild(wrap);
-    container.appendChild(row);
+  }
+  if (!FX.running) { FX.running = true; requestAnimationFrame(fxLoop); }
+}
+function fxLoop() {
+  var c = FX.ctx; c.clearRect(0, 0, 1920, 1080);
+  FX.parts = FX.parts.filter(function (p) { return p.life > 0; });
+  FX.parts.forEach(function (p) {
+    p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= 0.985; p.life -= p.dec; p.rot += p.vr;
+    c.globalAlpha = Math.max(0, Math.min(1, p.life * (p.k === 'puff' ? 0.55 : 1)));
+    c.fillStyle = p.c;
+    if (p.k === 'confetti') { c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillRect(-p.r, -p.r * 0.45, p.r * 2, p.r * 0.9); c.restore(); }
+    else { var rr = p.k === 'puff' ? p.r * (1 + (1 - p.life) * 2.2) : p.r * Math.max(0.2, p.life); c.beginPath(); c.arc(p.x, p.y, Math.max(0.1, rr), 0, Math.PI * 2); c.fill(); }
   });
+  c.globalAlpha = 1;
+  if (FX.parts.length) requestAnimationFrame(fxLoop); else { FX.running = false; c.clearRect(0, 0, 1920, 1080); }
+}
+function shake(px, ms) {
+  if (reduced) return;
+  var el = $('shaker'), t0 = performance.now();
+  (function step(t) {
+    var k = 1 - (t - t0) / ms; if (k <= 0) { el.style.transform = ''; return; }
+    var a = px * k * k;
+    el.style.transform = 'translate(' + ((Math.random() * 2 - 1) * a) + 'px,' + ((Math.random() * 2 - 1) * a) + 'px) rotate(' + ((Math.random() * 2 - 1) * a * 0.03) + 'deg)';
+    requestAnimationFrame(step);
+  })(t0);
+}
+function flash() { if (reduced) return; $('flash').animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }); }
+function ctr(el) {
+  var r = el.getBoundingClientRect(), s = $('stage').getBoundingClientRect(), k = scale();
+  return { x: (r.left + r.width / 2 - s.left) / k, y: (r.top + r.height / 2 - s.top) / k, w: r.width / k, h: r.height / k };
+}
+function anim(el, frames, opts) { if (reduced || !el.animate) return Promise.resolve(); var a = el.animate(frames, opts); return a.finished.catch(function () {}); }
+var DUST = ['#e9d8b4', '#c9b48c', '#fff3d6'];
+var GILT = ['#f7de97', '#d9a84a', '#fff'];
+
+/* ---------- setup (persisted) ---------- */
+function loadSetup() {
+  var d = { timer: 20, rounds: 5, teams: 2, names: ['', '', '', '', '', ''], level: 'all', nameIt: true, spelling: false, cats: CATS.slice() };
+  try { var s = JSON.parse(localStorage.getItem(SETUP_KEY)); if (s && s.names && s.cats) d = Object.assign(d, s); } catch (e) {}
+  d.cats = d.cats.filter(function (c) { return CATS.indexOf(c) >= 0; }); if (!d.cats.length) d.cats = CATS.slice();
+  return d;
+}
+var setup = loadSetup();
+function saveSetup() { try { localStorage.setItem(SETUP_KEY, JSON.stringify(setup)); } catch (e) {} }
+function cfgFrom(diff) { return { difficulty: diff, timer: setup.timer, rounds: setup.rounds, level: setup.level, nameIt: setup.nameIt, spelling: setup.spelling, cats: setup.cats.slice() }; }
+
+function seg(id, opts, get, set) {
+  var el = $(id);
+  el.innerHTML = opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('');
+  function paint() { [].forEach.call(el.children, function (b) { b.classList.toggle('on', String(get()) === b.dataset.v); }); }
+  el.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; set(b.dataset.v); sfx.click(); paint(); saveSetup(); refreshSetup(); };
+  paint();
+}
+seg('seg-timer', [[10, '10'], [20, '20'], [30, '30'], [40, '40'], [60, '60']], function () { return setup.timer; }, function (v) { setup.timer = +v; });
+seg('seg-rounds', [[3, '3'], [5, '5'], [10, '10']], function () { return setup.rounds; }, function (v) { setup.rounds = +v; });
+seg('seg-teams', [[0, 'No teams'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], function () { return setup.teams; }, function (v) { setup.teams = +v; });
+seg('seg-level', [['all', 'A1 + A2'], ['A1', 'A1 only']], function () { return setup.level; }, function (v) { setup.level = v; });
+seg('seg-nameit', [['1', 'On'], ['0', 'Off']], function () { return setup.nameIt ? '1' : '0'; }, function (v) { setup.nameIt = v === '1'; });
+seg('seg-spell', [['0', 'Off'], ['1', 'On: teams spell the word']], function () { return setup.spelling ? '1' : '0'; }, function (v) { setup.spelling = v === '1'; });
+
+function renderNames() {
+  var box = $('names'), h = '';
+  for (var i = 0; i < setup.teams; i++) {
+    h += '<label class="nm-in">' + emb({ color: TEAM_COLORS[i], emblem: EMBLEMS[i] }) +
+      '<input type="text" maxlength="20" data-i="' + i + '" placeholder="Team ' + (i + 1) + '" value="' + esc(setup.names[i] || '') + '" aria-label="Name for team ' + (i + 1) + '"></label>';
+  }
+  box.innerHTML = h;
+}
+$('names').addEventListener('input', function (e) { var i = +e.target.dataset.i; setup.names[i] = e.target.value; saveSetup(); });
+
+function refreshSetup() {
+  renderNames();
+  var cfg = cfgFrom('medium');
+  $('cats').innerHTML = CATS.map(function (c) {
+    var n = WC.CATEGORIES[c].filter(function (e) { return setup.level !== 'A1' || WC.level(e) === 'A1'; }).length;
+    return '<button type="button" class="cat' + (setup.cats.indexOf(c) >= 0 ? ' on' : '') + '" data-c="' + c + '" aria-pressed="' + (setup.cats.indexOf(c) >= 0) + '">' + c[0].toUpperCase() + c.slice(1) + '<span class="n">' + n + '</span></button>';
+  }).join('');
+  var n = WC.pool(cfg).length, cap = WC.maxBoard(cfg), note = $('pool-note');
+  note.className = '';
+  if (n < WC.MIN_POOL) { note.className = 'bad'; note.textContent = 'Only ' + n + ' emojis in play. Turn a group back on or choose A1 + A2.'; }
+  else {
+    var minFor = { easy: 8, medium: 13, hard: 17 }, ok = ['easy', 'medium', 'hard'].filter(function (d) { return cap >= minFor[d]; });
+    note.textContent = n + ' emojis in play, so the biggest stage holds ' + cap + '. ' +
+      (ok.length === 3 ? 'Every size is available.' : ok.length ? 'Bigger stages will hold fewer emojis.' : 'Every stage will hold fewer emojis.');
+    if (ok.length < 3) note.className = 'warn';
+  }
+  [].forEach.call(document.querySelectorAll('.ticket'), function (b) { b.disabled = n < WC.MIN_POOL; });
+  $('wordlist').innerHTML = CATS.map(function (c) {
+    return '<div class="wl-row"><div class="lab">' + c + '</div><div class="list">' + WC.CATEGORIES[c].map(function (e) {
+      return '<span class="vw' + (WC.inPool(e, cfg) ? '' : ' off') + '"><span class="e">' + e + '</span>' + esc(WC.name(e)) + '<span class="lv">' + WC.level(e) + '</span></span>';
+    }).join('') + '</div></div>';
+  }).join('');
+  var sv = loadSave();
+  $('resume').classList.toggle('hidden', !sv);
+  if (sv) $('resume').textContent = 'Resume the show: round ' + Math.min(sv.S.round + 1, sv.S.cfg.rounds) + ' of ' + sv.S.cfg.rounds;
+}
+$('cats').onclick = function (e) {
+  var b = e.target.closest('.cat'); if (!b) return;
+  var c = b.dataset.c, i = setup.cats.indexOf(c);
+  if (i >= 0) { if (setup.cats.length === 1) return; setup.cats.splice(i, 1); } else setup.cats.push(c);
+  sfx.click(); saveSetup(); refreshSetup();
+};
+[].forEach.call(document.querySelectorAll('.ticket'), function (b) { b.onclick = function () { startGame(b.dataset.diff); }; });
+$('resume').onclick = resumeGame;
+
+/* ---------- game state ---------- */
+var S = null, R = null, preS = null, teams = [], hist = [], wordsSeen = [];
+var layout = null, posMap = {}, p2Map = {};
+var phase = 'idle', revealed = false, paused = false, roundAward = null, undoStack = [], token = 0;
+var T = { left: 0, total: 0, cb: null, iv: null };
+var hasTeams = function () { return teams.length > 0; };
+
+/* ---------- save / resume ---------- */
+function save() {
+  if (!S) return;
+  var base;
+  if (revealed) { base = clone(S); base.prev = R.next.slice(); } else base = clone(preS || S);
+  var snap = { v: 1, S: base, teams: teams, hist: revealed ? hist : hist.filter(function (h) { return h.round < S.round; }), wordsSeen: wordsSeen };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(snap)); } catch (e) {}
+}
+function loadSave() {
+  try { var g = JSON.parse(localStorage.getItem(SAVE_KEY)); return g && g.v === 1 && g.S && g.S.cfg && g.S.prev && g.S.round < g.S.cfg.rounds ? g : null; } catch (e) { return null; }
+}
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+
+/* ---------- curtains, marquee, round plate ---------- */
+function isOpen() { return $('theatre').classList.contains('open'); }
+function curtain(open, instant) {
+  var th = $('theatre');
+  if (th.classList.contains('open') === open) return 0;
+  if (instant || reduced) th.classList.add('instant');
+  th.classList.toggle('open', open);
+  if (instant || reduced) { void th.offsetWidth; th.classList.remove('instant'); return 0; }
+  sfx.curtain();
+  if (!open) setTimeout(function () { var r = th.getBoundingClientRect(); var c = ctr(th); emit(16, c.x, c.y + c.h / 2 - 30, { kind: 'puff', colors: DUST, speed: 2.2, g: -0.02, size: 18, decay: 0.022, w: 200, spread: Math.PI, angle: -Math.PI / 2 }); }, 820);
+  return 950;
+}
+function medal(big, small) { $('medal-big').textContent = big; $('medal-small').textContent = small || ''; $('medal-small').classList.toggle('hidden', !small); }
+function marquee(ph, main, sub, spell) {
+  $('mq-phase').textContent = ph || ''; $('mq-main').textContent = main || ''; $('mq-sub').textContent = sub || '';
+  $('mq-sub').classList.toggle('hidden', !sub);
+  $('mq-spell').textContent = spell || ''; $('mq-spell').classList.toggle('hidden', !spell);
+  var fs = (main || '').length > 34 ? 46 : spell ? 50 : 58; $('mq-main').style.fontSize = fs + 'px';
+  var m = $('marquee'); m.classList.toggle('spelled', !!spell); m.classList.remove('swap'); void m.offsetWidth; m.classList.add('swap');
+}
+function paintRound() {
+  $('rn').textContent = S.round; $('rt').textContent = S.cfg.rounds;
+  var h = ''; for (var i = 1; i <= S.cfg.rounds; i++) h += '<i class="' + (i < S.round || (i === S.round && revealed) ? 'lit' : '') + '"></i>';
+  $('bulbs').innerHTML = h;
+}
+function acts(kind) {
+  var a = $('acts');
+  if (!kind) { a.innerHTML = ''; return; }
+  var def = {
+    go: ['brass glow', 'Raise the curtain', 'Space'],
+    reveal: ['ember glow', 'Show the answer', 'Space or H'],
+    next: ['brass', S.round >= S.cfg.rounds ? 'Final curtain' : 'Next round', 'Space']
+  }[kind];
+  a.innerHTML = '<button type="button" class="act ' + def[0] + '" id="act-' + kind + '">' + def[1] + '<span class="k">' + def[2] + '</span></button>';
+  $('act-' + kind).onclick = { go: go, reveal: doReveal, next: nextRound }[kind];
+}
+function banner(text) {
+  sfx.whoosh();
+  if (reduced) return;
+  var el = document.createElement('div'); el.className = 'banner'; el.innerHTML = '<div class="in">' + esc(text) + '</div>';
+  $('stage').appendChild(el);
+  el.animate([{ transform: 'skewX(-12deg) translateX(-120%)' }, { transform: 'skewX(-12deg) translateX(0)', offset: 0.22 }, { transform: 'skewX(-12deg) translateX(0)', offset: 0.75 }, { transform: 'skewX(-12deg) translateX(120%)' }],
+    { duration: 1500, easing: 'cubic-bezier(.5,0,.3,1)' }).finished.then(function () { el.remove(); }, function () { el.remove(); });
+}
+function clearDecor() { [].forEach.call(document.querySelectorAll('#theatre .stamp, #theatre .wrap-pennant'), function (e) { e.remove(); }); $('medal').classList.remove('gone'); }
+
+/* ---------- teams ---------- */
+function renderTeams() {
+  $('stage').classList.toggle('noteams', !hasTeams());
+  if (!hasTeams()) { $('teams').innerHTML = ''; return; }
+  var top = Math.max.apply(null, teams.map(function (t) { return t.score; }));
+  var ph = Math.min(100, Math.floor((650 - (teams.length - 1) * 12) / teams.length));
+  $('teams').innerHTML = teams.map(function (t, i) {
+    return '<div class="plaque' + (t.score === top && top > 0 ? ' lead' : '') + '" style="--tc:' + t.color + ';--ph:' + ph + 'px">' + emb(t) +
+      '<div class="nm">' + esc(t.name) + '</div><div class="sc" id="sc' + i + '">' + t.score + '</div>' +
+      '<div class="adj"><button type="button" data-i="' + i + '" data-d="1" title="Give a point to ' + esc(t.name) + '">+</button><button type="button" data-i="' + i + '" data-d="-1" title="Take a point from ' + esc(t.name) + '">−</button></div></div>';
+  }).join('');
+}
+$('teams').onclick = function (e) { var b = e.target.closest('button'); if (b) adjustScore(+b.dataset.i, +b.dataset.d); };
+function bump(i) { var el = $('sc' + i); if (el && !reduced) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
+function pushUndo() { undoStack.push({ scores: teams.map(function (t) { return t.score; }), award: roundAward }); if (undoStack.length > 40) undoStack.shift(); $('undo-btn').disabled = false; }
+function undoLast() {
+  var snap = undoStack.pop(); if (!snap) return;
+  snap.scores.forEach(function (s, i) { if (teams[i]) teams[i].score = s; });
+  roundAward = snap.award; syncHistoryAward(); renderTeams(); if (revealed) renderAward();
+  $('undo-btn').disabled = !undoStack.length; sfx.thud(); save();
+}
+function adjustScore(i, d) { if (!teams[i]) return; pushUndo(); teams[i].score = Math.max(0, teams[i].score + d); renderTeams(); if (d > 0) bump(i); sfx.click(); save(); }
+function renderAward() {
+  var a = $('award');
+  if (!hasTeams()) { a.classList.add('hidden'); $('stage').classList.remove('has-award'); return; }
+  a.classList.remove('hidden'); $('stage').classList.add('has-award');
+  a.innerHTML = '<span class="lbl">Who got it?</span>' + teams.map(function (t, i) {
+    return '<button type="button" class="aw' + (roundAward === i ? ' chosen' : '') + '" data-i="' + i + '" style="--tc:' + t.color + ';--bi:' + inkOn(t.color) + ';animation-delay:' + (i * 0.07) + 's">' + emb(t) + '<span class="k">' + (i + 1) + '</span><span class="n">' + esc(t.name) + '</span></button>';
+  }).join('') + '<button type="button" class="aw nobody' + (roundAward === -1 ? ' chosen' : '') + '" data-i="-1" style="--tc:#6b5a5e;--bi:#fff;animation-delay:' + (teams.length * 0.07) + 's"><span class="k">0</span><span class="n">Nobody</span></button>';
+}
+$('award').onclick = function (e) { var b = e.target.closest('.aw'); if (b) awardRound(+b.dataset.i); };
+function awardRound(idx) {
+  if (!hasTeams() || !revealed || roundAward === idx) return;
+  pushUndo();
+  if (roundAward !== null && roundAward >= 0 && teams[roundAward]) teams[roundAward].score = Math.max(0, teams[roundAward].score - 1);
+  roundAward = idx;
+  if (idx >= 0 && teams[idx]) teams[idx].score++;
+  syncHistoryAward(); renderTeams(); renderAward(); save();
+  [].forEach.call(document.querySelectorAll('#theatre .wrap-pennant'), function (e) { e.remove(); });
+  if (idx < 0) { sfx.thud(); return; }
+  var t = teams[idx]; bump(idx); sfx.fanfare(); shake(10, 450);
+  var b = document.querySelector('.aw[data-i="' + idx + '"]');
+  if (b) { var c = ctr(b); emit(90, c.x, c.y - 20, { kind: 'confetti', colors: [t.color, '#f7de97', '#fff'], speed: 15, g: 0.32, size: 9, decay: 0.012, spread: 1.4 }); }
+  var w = document.createElement('div'); w.className = 'wrap-pennant';
+  w.innerHTML = '<div class="pennant" style="--tc:' + t.color + ';--bi:' + inkOn(t.color) + '">' + emb(t) + '+1</div>';
+  $('theatre').appendChild(w);
+}
+function syncHistoryAward() {
+  var h = hist[hist.length - 1];
+  if (!h || h.round !== S.round) return;
+  h.awardedTo = roundAward !== null && roundAward >= 0 && teams[roundAward] ? teams[roundAward].name : null;
 }
 
-// ─── Layout engine ─────────────────────────────────────────────────
-// Emojis sit in jittered slots on an invisible grid. Slots guarantee no
-// overlap at any board size, and the jitter keeps the board looking scattered.
-// A position is {x, y, slot} — the slot index is what lets a new emoji claim
-// a free spot without disturbing anything already on the board.
-
-let positionMap = {}; // emoji -> {x, y, slot}   (phase 1)
-let phase2Map = {};   // emoji -> {x, y, slot}   (phase 2, kept for the reveal)
-let layout = null;    // current round's slot geometry
-
-// Measure the emoji box as the stylesheet actually renders it, so the
-// mobile breakpoint (46px) isn't laid out with desktop numbers (56px).
-function measureEmoji() {
-  const probe = document.createElement('span');
-  probe.className = 'emoji';
-  probe.textContent = '😀';
-  probe.style.visibility = 'hidden';
-  probe.style.animation = 'none';
-  emojiGrid.appendChild(probe);
-  const cs = getComputedStyle(probe);
-  const size = probe.offsetWidth || parseFloat(cs.width) || 56;
-  const fs = parseFloat(cs.fontSize) || 41;
-  probe.remove();
-  return { size, fs };
-}
-
-// Work out a slot grid that fits `n` items, shrinking the emojis if the
-// board is too small to hold them at full size.
+/* ---------- board: persistent chips, slot layout ---------- */
+var pieces = {};
+var BASE = 104;
 function computeLayout(n) {
-  const W = emojiGrid.clientWidth  || 700;
-  const H = emojiGrid.clientHeight || 420;
-  const base = measureEmoji();
-  const need = Math.max(1, n);
-  let scale = 1, cols = 1, rows = 1, cell = base.size * 1.2;
-
-  // Prefer the LARGEST cell that still fits `need` slots: a coarse grid with a
-  // lot of jitter looks scattered, a fine grid with none looks like a lattice.
-  // Only shrink the emojis once even the tightest grid can't hold them.
+  var b = $('board'), W = b.clientWidth || 1300, H = b.clientHeight || 480, need = Math.max(1, n);
+  var sc = 1, cols = 1, rows = 1, cell = BASE * 1.2;
+  // Prefer the largest cell that still fits: a coarse grid with jitter looks scattered, a fine grid looks like a lattice.
   outer:
-  for (let i = 0; i < 40; i++) {
-    const item = base.size * scale;
-    for (let m = 2.0; m >= 1.15; m -= 0.05) {
-      const c = item * m;
-      const cc = Math.max(1, Math.floor(W / c));
-      const rr = Math.max(1, Math.floor(H / c));
+  for (var i = 0; i < 40; i++) {
+    var item = BASE * sc;
+    for (var m = 2.0; m >= 1.15; m -= 0.05) {
+      var c = item * m, cc = Math.max(1, Math.floor(W / c)), rr = Math.max(1, Math.floor(H / c));
       if (cc * rr >= need) { cell = c; cols = cc; rows = rr; break outer; }
     }
-    // tightest grid at this scale, in case we run out of shrink room
-    cell = item * 1.15;
-    cols = Math.max(1, Math.floor(W / cell));
-    rows = Math.max(1, Math.floor(H / cell));
-    if (scale < 0.4) break;
-    scale *= 0.93;
+    cell = item * 1.15; cols = Math.max(1, Math.floor(W / cell)); rows = Math.max(1, Math.floor(H / cell));
+    if (sc < 0.4) break;
+    sc *= 0.93;
   }
-
-  const item = base.size * scale;
-  return {
-    W, H, cols, rows, cell, scale, item,
-    fontSize: base.fs * scale,
-    total: cols * rows,
-    offX: Math.max(0, (W - cols * cell) / 2),
-    offY: Math.max(0, (H - rows * cell) / 2)
-  };
+  var it = BASE * sc;
+  return { W: W, H: H, cols: cols, rows: rows, cell: cell, item: it, fs: it * 0.6, total: cols * rows, offX: Math.max(0, (W - cols * cell) / 2), offY: Math.max(0, (H - rows * cell) / 2) };
 }
-
 function slotToXY(slot, L) {
-  const c = slot % L.cols, r = Math.floor(slot / L.cols);
-  const slack = Math.max(0, L.cell - L.item);
-  return {
-    x: L.offX + c * L.cell + Math.random() * slack,
-    y: L.offY + r * L.cell + Math.random() * slack,
-    slot
-  };
+  var c = slot % L.cols, r = Math.floor(slot / L.cols), slack = Math.max(0, L.cell - L.item);
+  return { x: L.offX + c * L.cell + Math.random() * slack, y: L.offY + r * L.cell + Math.random() * slack, slot: slot };
 }
-
-// Assign every emoji in `list` a distinct random slot.
 function buildPositionMap(list, L) {
-  const slots = shuffle(Array.from({ length: L.total }, (_, i) => i));
-  const map = {};
-  list.forEach((e, i) => { map[e] = slotToXY(slots[i], L); });
+  var slots = WC.shuffle(Array.from({ length: L.total }, function (_, i) { return i; })), map = {};
+  list.forEach(function (e, i) { map[e] = slotToXY(slots[i], L); });
   return map;
 }
-
-// Slots not currently claimed in `map`.
 function freeSlots(map, L) {
-  const taken = new Set(Object.values(map).map(p => p.slot));
-  const out = [];
-  for (let i = 0; i < L.total; i++) if (!taken.has(i)) out.push(i);
+  var taken = {}; Object.keys(map).forEach(function (k) { taken[map[k].slot] = 1; });
+  var out = []; for (var i = 0; i < L.total; i++) if (!taken[i]) out.push(i);
   return out;
 }
-
-// Render `list` from `posMap`. Render order is randomised and the entry
-// stagger is decorrelated from array index, so a newly added emoji is not
-// given away by being the last one to pop in.
-function displayEmojisFromMap(list, posMap, highlight = [], ghosts = []) {
-  emojiGrid.innerHTML = '';
-  const L = layout;
-  const paint = (e, cls, pos) => {
-    const p = pos || posMap[e];
-    if (!p) return;
-    const span = document.createElement('span');
-    span.className = 'emoji' + (cls ? ' ' + cls : '');
-    span.textContent = emojiContent(e);
-    span.style.left = p.x + 'px';
-    span.style.top  = p.y + 'px';
-    if (L) {
-      span.style.width = L.item + 'px';
-      span.style.height = L.item + 'px';
-      span.style.fontSize = L.fontSize + 'px';
-    }
-    span.style.animationDelay = (Math.random() * 0.22).toFixed(3) + 's';
-    emojiGrid.appendChild(span);
-  };
-  ghosts.forEach(g => paint(g.emoji, 'ghost', g.pos));
-  shuffle(list).forEach(e => paint(e, highlight.includes(e) ? 'highlighted' : ''));
+function tokEl(e) {
+  var d = document.createElement('div'); d.className = 'tok';
+  d.innerHTML = '<div class="bob"><div class="chip"><span class="em"></span></div></div>';
+  d.querySelector('.em').textContent = e;
+  $('board').appendChild(d);
+  return d;
+}
+function setPos(el, p) {
+  el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+  el.style.transform = ''; el.style.opacity = '';
+  el.style.width = layout.item + 'px'; el.style.height = layout.item + 'px'; el.style.setProperty('--fs', layout.fs + 'px');
+}
+function stripTok(el) { [].forEach.call(el.querySelectorAll('.tag,.num'), function (x) { x.remove(); }); }
+function placeAll(list, map, o) {
+  o = o || {};
+  var hl = o.highlight || [], ghosts = o.ghosts || [], keep = {};
+  WC.shuffle(list).forEach(function (e) {
+    var p = map[e]; if (!p) return;
+    var el = pieces[e] || (pieces[e] = tokEl(e));
+    setPos(el, p); stripTok(el); el.className = 'tok' + (hl.indexOf(e) >= 0 ? ' hl' : ''); keep[e] = 1;
+  });
+  ghosts.forEach(function (g) {
+    var k = 'ghost:' + g.emoji, el = pieces[k] || (pieces[k] = tokEl(g.emoji));
+    setPos(el, g.pos); stripTok(el); el.className = 'tok ghost'; keep[k] = 1;
+  });
+  Object.keys(pieces).forEach(function (k) { if (!keep[k]) { pieces[k].remove(); delete pieces[k]; } });
+}
+function tag(e) {
+  var el = pieces[e] || pieces['ghost:' + e]; if (!el) return;
+  var t = document.createElement('div'); t.className = 'tag'; t.textContent = WC.name(e); el.appendChild(t);
+}
+function land(el) {
+  var chip = el.querySelector('.chip'); chip.classList.remove('squash'); void chip.offsetWidth; chip.classList.add('squash');
+  var c = ctr(el); emit(7, c.x, c.y + c.h / 2 - 6, { kind: 'puff', colors: DUST, speed: 1.6, g: -0.01, size: 9, decay: 0.03, spread: Math.PI, angle: -Math.PI / 2, w: c.w * 0.6 });
+  sfx.land();
+}
+function hop(el, from, to, delay) {
+  var dx = from.x - to.x, dy = from.y - to.y, dist = Math.hypot(dx, dy), lift = Math.min(160, 40 + dist * 0.35), dur = Math.min(760, 360 + dist * 0.6);
+  return wait(delay || 0).then(function () {
+    el.style.transform = ''; sfx.hop();
+    return anim(el, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - lift) + 'px) scale(1.15)', offset: 0.5 }, { transform: 'translate(0,0)' }],
+      { duration: dur, easing: 'cubic-bezier(.35,.1,.3,1)', fill: 'backwards' });
+  }).then(function () { land(el); });
 }
 
-// ─── Timer ─────────────────────────────────────────────────────────
-const CIRC = 175.93;
-let timerRemaining = 0, timerTotal = 0, timerCallback = null;
-let paused = false, gridWasVisible = false, answerEnabled = false;
-let lastPhase = { text: '', cls: '' };
-
-function setTimerDisplay(t, total) {
-  timerText.textContent = t;
-  const frac = total ? t / total : 0;
-  timerRing.style.strokeDashoffset = CIRC * (1 - frac);
-  if (frac > 0.5) timerRing.style.stroke = 'url(#timerGrad)';
-  else if (frac > 0.25) timerRing.style.stroke = '#f9cb28';
-  else timerRing.style.stroke = '#fc5c7d';
+/* ---------- timer ---------- */
+var CIRC = 2 * Math.PI * 31;
+$('arc').style.strokeDasharray = CIRC;
+function paintTimer() {
+  var on = T.total > 0, frac = on ? T.left / T.total : 0, arc = $('arc');
+  $('dial-t').textContent = on ? T.left : '–';
+  arc.style.strokeDashoffset = CIRC * (1 - frac);
+  arc.style.stroke = frac > 0.5 ? '#8fe3da' : frac > 0.25 ? '#ffcf4d' : '#ff4a3a';
+  $('dial').classList.toggle('urgent', !!T.cb && !paused && T.left <= 3 && T.left > 0);
 }
-
 function tick() {
-  timerRemaining--;
-  setTimerDisplay(timerRemaining, timerTotal);
-  // Only the last few seconds make a sound — a beep every second is
-  // ~190 beeps across a default game.
-  if (timerRemaining <= 3 && timerRemaining > 0) sfxUrgent();
-  else if (timerRemaining <= 5 && timerRemaining > 0) sfxBeep();
-  if (timerRemaining <= 0) {
-    clearInterval(countdownInterval); countdownInterval = null;
-    const cb = timerCallback; timerCallback = null;
-    if (cb) cb();
-  }
+  T.left--; paintTimer();
+  if (T.left <= 3 && T.left > 0) sfx.urgent(); else if (T.left <= 5 && T.left > 0) sfx.beep();
+  if (T.left === 5) music('tense');
+  if (T.left <= 0) { clearInterval(T.iv); T.iv = null; var cb = T.cb; T.cb = null; updPause(); if (cb) cb(); }
 }
-
-function startCountdown(duration, onEnd) {
-  if (countdownInterval) clearInterval(countdownInterval);
-  timerTotal = duration; timerRemaining = duration; timerCallback = onEnd;
-  timerFull = duration;
-  setTimerDisplay(timerRemaining, timerTotal);
-  countdownInterval = setInterval(tick, 1000);
-  updatePauseBtn();
+function startTimer(sec, cb) { stopTimer(); T.total = T.left = sec; T.cb = cb; paintTimer(); T.iv = setInterval(tick, 1000); updPause(); }
+function stopTimer() { if (T.iv) clearInterval(T.iv); T.iv = null; T.cb = null; T.left = 0; T.total = 0; paused = false; paintTimer(); updPause(); }
+function updPause() {
+  var b = $('pause-btn'); b.disabled = !T.cb; b.classList.toggle('on', paused);
+  b.querySelector('span').textContent = paused ? 'Resume' : 'Pause';
 }
-
-function stopTimer() {
-  if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
-  timerCallback = null;
-  paused = false;
-  timerText.textContent = '—';
-  timerRing.style.strokeDashoffset = CIRC;   // empty ring, not a full one
-  timerRing.style.stroke = 'url(#timerGrad)';
-  updatePauseBtn();
-}
-
-function updatePauseBtn() {
-  btnPause.disabled = !timerCallback;
-  btnPause.textContent = paused ? '▶ Resume' : '⏸ Pause';
-  btnPause.classList.toggle('active', paused);
-}
-
-// Pausing hides the board as well as freezing the clock — otherwise a pause
-// during "Memorize!" is just free extra study time.
+// Pausing closes the curtain as well as freezing the clock, so a pause is never free study time.
+var pauseWasOpen = false;
 function togglePause() {
-  if (!timerCallback) return;
+  if (!T.cb) return;
   paused = !paused;
   if (paused) {
-    if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
-    gridWasVisible = !emojiGrid.classList.contains('invisible');
-    emojiGrid.classList.add('invisible');
-    phaseBanner.textContent = '⏸ Paused';
-    phaseBanner.className = 'phase-banner phase-transition';
-    btnAnswer.disabled = true;
+    if (T.iv) { clearInterval(T.iv); T.iv = null; }
+    pauseWasOpen = isOpen(); curtain(false); medal('Paused', 'Press P to carry on'); $('medal').classList.remove('gone');
+    var a = document.querySelector('#acts .act'); if (a) a.disabled = true;
   } else {
-    if (gridWasVisible) emojiGrid.classList.remove('invisible');
-    phaseBanner.textContent = lastPhase.text;
-    phaseBanner.className = 'phase-banner ' + (lastPhase.cls || '');
-    btnAnswer.disabled = !answerEnabled;
-    if (timerRemaining > 0) countdownInterval = setInterval(tick, 1000);
+    if (pauseWasOpen) curtain(true);
+    medal('?', '');
+    var b = document.querySelector('#acts .act'); if (b) b.disabled = false;
+    if (T.left > 0) T.iv = setInterval(tick, 1000);
   }
-  updatePauseBtn();
+  paintTimer(); updPause();
 }
+$('pause-btn').onclick = togglePause;
+$('undo-btn').onclick = undoLast;
 
-// ─── Phase banner ──────────────────────────────────────────────────
-function setPhase(text, cls) {
-  lastPhase = { text, cls: cls || '' };
-  phaseBanner.textContent = text;
-  phaseBanner.className = 'phase-banner ' + (cls || '');
+/* ---------- round flow ---------- */
+function startGame(diff) {
+  var cfg = cfgFrom(diff);
+  if (WC.pool(cfg).length < WC.MIN_POOL) return;
+  S = WC.newGame(cfg);
+  teams = [];
+  for (var i = 0; i < setup.teams; i++) teams.push({ name: (setup.names[i] || '').trim() || 'Team ' + (i + 1), score: 0, color: TEAM_COLORS[i], emblem: EMBLEMS[i] });
+  hist = []; wordsSeen = []; undoStack = []; roundAward = null; $('undo-btn').disabled = true;
+  beginShow();
 }
-
-// ─── Teams, scoring, undo ──────────────────────────────────────────
-function renderTeamInputs() {
-  const n = parseInt(selTeams.value) || 0;
-  const existing = [...teamNames.querySelectorAll('.team-name-input')].map(i => i.value);
-  teamNames.innerHTML = '';
-  for (let i = 0; i < n; i++) {
-    const input = document.createElement('input');
-    input.className = 'team-name-input';
-    input.type = 'text';
-    input.maxLength = 20;
-    input.value = existing[i] || `Team ${i + 1}`;
-    input.placeholder = `Team ${i + 1}`;
-    input.style.setProperty('--tc', TEAM_COLOURS[i]);
-    input.setAttribute('aria-label', `Name for team ${i + 1}`);
-    teamNames.appendChild(input);
+function resumeGame() {
+  var g = loadSave(); if (!g) return;
+  S = g.S; teams = g.teams || []; hist = g.hist || []; wordsSeen = g.wordsSeen || []; undoStack = []; roundAward = null; $('undo-btn').disabled = true;
+  beginShow();
+}
+function beginShow() {
+  $('setup').classList.add('hidden'); $('end').classList.add('hidden');
+  disarmQuit(); revealed = false; renderTeams();
+  Object.keys(pieces).forEach(function (k) { pieces[k].remove(); }); pieces = {};
+  curtain(false, true);
+  requestAnimationFrame(prepareRound);
+}
+function nextRound() { if (phase !== 'revealed' || paused) return; prepareRound(); }
+function prepareRound() {
+  var my = ++token;
+  preS = clone(S);
+  S.round++;
+  if (S.round > S.cfg.rounds) { endGame(); return; }
+  revealed = false; roundAward = null; phase = 'ready';
+  stopTimer(); disarmQuit();
+  $('award').classList.add('hidden'); $('stage').classList.remove('has-award');
+  acts(null);
+  R = WC.plan(S);
+  paintRound(); music('calm');
+  var t = curtain(false);
+  marquee('Round ' + S.round + ' of ' + S.cfg.rounds, S.round === S.cfg.rounds ? 'Last round. Ready?' : 'Ready?', 'Look carefully when the curtain opens.');
+  medal(S.round === S.cfg.rounds ? 'Last round' : 'Round ' + S.round, 'Raise the curtain to start');
+  banner(S.round === S.cfg.rounds ? 'Last round' : 'Round ' + S.round + ' of ' + S.cfg.rounds);
+  setTimeout(function () {
+    if (my !== token) return;
+    clearDecor();
+    // Size the slot grid for the larger phase plus two spare slots, so an added or moved emoji always has room.
+    layout = computeLayout(Math.max(S.prev.length, R.next.length) + 2);
+    posMap = buildPositionMap(S.prev, layout);
+    if (R.type === 'swap_emoji') R.swapped = WC.pickSwapPair(S.prev, posMap, layout.cell, S.cfg.difficulty);
+    placeAll(S.prev, posMap);
+    acts('go'); save(); dbg();
+  }, t);
+}
+function go() {
+  if (paused || phase !== 'ready' || !document.getElementById('act-go')) return;
+  phase = 'observe'; sfx.go(); acts(null); music('active');
+  curtain(true);
+  marquee('Memorize!', 'Watch the stage.', 'You have ' + S.cfg.timer + ' seconds.');
+  startTimer(S.cfg.timer, onFirstEnd);
+}
+function onFirstEnd() {
+  var my = token;
+  phase = 'changing';
+  var t = curtain(false);
+  medal('?', 'Something is changing…');
+  marquee('Changing…', 'The curtain is closed.', 'What will be different?');
+  setTimeout(function () {
+    if (my !== token) return;
+    p2Map = Object.assign({}, posMap);
+    // Every unchanged emoji keeps its exact place, whatever the round type, so the layout never gives the question away.
+    if (R.type === 'swap_emoji') {
+      var a = R.swapped[0], b = R.swapped[1];
+      p2Map[a] = Object.assign({}, posMap[b]); p2Map[b] = Object.assign({}, posMap[a]);
+    } else if (R.type === 'move_emoji') {
+      var old = posMap[R.moved], free = freeSlots(p2Map, layout).filter(function (s) { return s !== old.slot; });
+      if (free.length) {
+        var band = WC.MOVE_BAND[S.cfg.difficulty] || WC.MOVE_BAND.medium, lo = band[0] * layout.cell, hi = band[1] * layout.cell;
+        var dist = function (s) { var p = slotToXY(s, layout); return Math.hypot(p.x - old.x, p.y - old.y); };
+        var inBand = free.filter(function (s) { var d = dist(s); return d >= lo && d <= hi; });
+        var pool = inBand.length ? inBand : free.slice().sort(function (x, y) { return Math.abs(dist(x) - lo) - Math.abs(dist(y) - lo); }).slice(0, 3);
+        p2Map[R.moved] = slotToXY(pool[WC.rand(0, pool.length - 1)], layout);
+      }
+    } else if (R.type === 'add_emoji') {
+      var fr = freeSlots(p2Map, layout);
+      p2Map[R.changed] = slotToXY(fr.length ? fr[WC.rand(0, fr.length - 1)] : WC.rand(0, layout.total - 1), layout);
+    } else if (R.type === 'remove_emoji') {
+      delete p2Map[R.changed];
+    }
+    var nameIt = R.type === 'name_it';
+    placeAll(R.next, p2Map, { highlight: nameIt ? R.names : [] });
+    phase = 'question';
+    var q = WC.question(R, S.cfg.spelling);
+    marquee(WC.phaseLabel(R), q.main, q.sub);
+    if (WC.VISUAL.indexOf(R.type) >= 0 || nameIt) curtain(true);
+    else medal('?', 'Count from memory');
+    music('active');
+    acts('reveal');
+    startTimer(S.cfg.timer, onSecondEnd);
+    dbg();
+  }, Math.max(t, 2000));
+}
+function onSecondEnd() { if (phase !== 'question') return; phase = 'timeup'; timeUp(); }
+function timeUp() {
+  curtain(false); $('medal').classList.add('gone');
+  var st = document.createElement('div'); st.className = 'stamp'; st.innerHTML = 'Time’s up!<small>Show the answer when you are ready.</small>';
+  $('theatre').appendChild(st);
+  marquee('Time’s up!', $('mq-main').textContent, $('mq-sub').textContent);
+  sfx.fail(); shake(26, 750); flash();
+  var c = ctr($('theatre'));
+  emit(60, c.x, c.y + c.h / 2 - 40, { kind: 'puff', colors: DUST, speed: 3, g: -0.03, size: 26, decay: 0.014, w: c.w * 0.9, spread: Math.PI, angle: -Math.PI / 2 });
+  music('calm');
+}
+function doReveal() {
+  if (paused || revealed || (phase !== 'question' && phase !== 'timeup')) return;
+  var my = token;
+  revealed = true; phase = 'revealed'; stopTimer(); sfx.reveal(); music('calm');
+  clearDecor();
+  var rv = WC.reveal(R);
+  var spell = S.cfg.spelling && rv.words.length ? rv.words.map(function (e) { return WC.spellOut(WC.name(e)); }).join('     ') : '';
+  marquee('Answer', rv.main, rv.sub, spell);
+  rv.words.forEach(function (e) { var n = WC.name(e); if (n && wordsSeen.indexOf(n) < 0) wordsSeen.push(n); });
+  hist.push({ round: S.round, type: R.type, answer: rv.text, awardedTo: null });
+  var hl = [], ghosts = [];
+  if (R.type === 'add_emoji') hl = [R.changed];
+  if (R.type === 'remove_emoji') ghosts = [{ emoji: R.changed, pos: posMap[R.changed] }];
+  if (R.type === 'swap_emoji') hl = R.swapped.slice();
+  if (R.type === 'move_emoji') hl = [R.moved];
+  if (R.type === 'name_it') hl = R.names.slice();
+  placeAll(R.next, p2Map, { highlight: hl, ghosts: ghosts });
+  // Park the changed chips where the change starts, so the curtain opens on the "before" and the motion plays out.
+  if (!reduced) {
+    if (R.type === 'move_emoji') park(R.moved);
+    if (R.type === 'swap_emoji') R.swapped.forEach(park);
+    if (R.type === 'add_emoji') pieces[R.changed].style.opacity = '0';
+    if (R.type === 'remove_emoji') pieces['ghost:' + R.changed].style.opacity = '0';
   }
+  var t = curtain(true);
+  paintRound(); acts('next'); renderAward(); save(); dbg();
+  wait(t ? t - 150 : 0).then(function () { if (my === token) return animateReveal(); });
 }
-
-function buildTeams() {
-  const inputs = [...teamNames.querySelectorAll('.team-name-input')];
-  teams = inputs.map((inp, i) => ({
-    name: (inp.value || '').trim() || `Team ${i + 1}`,
-    score: 0,
-    colour: TEAM_COLOURS[i]
-  }));
-}
-
-const hasTeams = () => teams.length > 0;
-
-function renderScoreboard() {
-  if (!hasTeams()) { scoreboardEl.innerHTML = ''; scoreboardEl.classList.add('hidden'); return; }
-  scoreboardEl.classList.remove('hidden');
-  const top = Math.max(...teams.map(t => t.score));
-  scoreboardEl.innerHTML = '';
-  teams.forEach((t, i) => {
-    const chip = document.createElement('div');
-    chip.className = 'team-chip' + (t.score === top && top > 0 ? ' leading' : '');
-    chip.style.setProperty('--tc', t.colour);
-
-    const name = document.createElement('span');
-    name.className = 'team-chip-name';
-    name.textContent = t.name;
-
-    const score = document.createElement('span');
-    score.className = 'team-chip-score';
-    score.textContent = t.score;
-
-    const minus = document.createElement('button');
-    minus.className = 'adj'; minus.textContent = '−';
-    minus.title = `Remove a point from ${t.name}`;
-    minus.addEventListener('click', () => adjustScore(i, -1));
-
-    const plus = document.createElement('button');
-    plus.className = 'adj'; plus.textContent = '+';
-    plus.title = `Give a point to ${t.name}`;
-    plus.addEventListener('click', () => adjustScore(i, 1));
-
-    chip.append(name, score, minus, plus);
-    scoreboardEl.appendChild(chip);
-  });
-}
-
-function pushUndo() {
-  undoStack.push({ scores: teams.map(t => t.score), award: roundAward });
-  if (undoStack.length > 40) undoStack.shift();
-  btnUndo.disabled = false;
-}
-
-function undoLast() {
-  const snap = undoStack.pop();
-  if (!snap) return;
-  snap.scores.forEach((s, i) => { if (teams[i]) teams[i].score = s; });
-  roundAward = snap.award;
-  syncHistoryAward();
-  renderScoreboard();
-  renderAwardButtons();
-  btnUndo.disabled = undoStack.length === 0;
-  sfxTransition();
-}
-
-// Manual correction from the scoreboard — independent of the round award.
-function adjustScore(i, delta) {
-  if (!teams[i]) return;
-  pushUndo();
-  teams[i].score = Math.max(0, teams[i].score + delta);
-  renderScoreboard();
-}
-
-function renderAwardButtons() {
-  if (!hasTeams()) { awardPanel.classList.add('hidden'); return; }
-  awardBtns.innerHTML = '';
-  teams.forEach((t, i) => {
-    const b = document.createElement('button');
-    b.className = 'award-btn' + (roundAward === i ? ' chosen' : '');
-    b.style.setProperty('--tc', t.colour);
-    const k = document.createElement('span');
-    k.className = 'key'; k.textContent = i + 1;
-    b.append(k, document.createTextNode(t.name));
-    b.addEventListener('click', () => awardRound(i));
-    awardBtns.appendChild(b);
-  });
-  const nob = document.createElement('button');
-  nob.className = 'award-btn' + (roundAward === -1 ? ' chosen' : '');
-  const k0 = document.createElement('span');
-  k0.className = 'key'; k0.textContent = '0';
-  nob.append(k0, document.createTextNode('Nobody'));
-  nob.addEventListener('click', () => awardRound(-1));
-  awardBtns.appendChild(nob);
-}
-
-// One point per round. Clicking a different team moves the point rather than
-// adding a second one, so a mis-click costs nothing.
-function awardRound(idx) {
-  if (!hasTeams()) return;
-  pushUndo();
-  if (roundAward !== null && roundAward >= 0 && teams[roundAward]) {
-    teams[roundAward].score = Math.max(0, teams[roundAward].score - 1);
+function park(e) { var a = posMap[e], b = p2Map[e], el = pieces[e]; if (a && b && el) el.style.transform = 'translate(' + (a.x - b.x) + 'px,' + (a.y - b.y) + 'px)'; }
+// Motion answers what changed: the change is replayed on the open stage.
+function animateReveal() {
+  var p;
+  if (R.type === 'move_emoji') {
+    p = hop(pieces[R.moved], posMap[R.moved], p2Map[R.moved]).then(function () { tag(R.moved); });
+  } else if (R.type === 'swap_emoji') {
+    var a = R.swapped[0], b = R.swapped[1];
+    p = Promise.all([hop(pieces[a], posMap[a], p2Map[a], 0), hop(pieces[b], posMap[b], p2Map[b], 140)]).then(function () { tag(a); tag(b); });
+  } else if (R.type === 'add_emoji') {
+    var el = pieces[R.changed]; el.style.opacity = ''; sfx.hop();
+    p = anim(el, [{ transform: 'translate(0,-640px) scale(.6) rotate(-25deg)', opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1 }],
+      { duration: 680, easing: 'cubic-bezier(.55,0,.75,.55)', fill: 'backwards' }).then(function () {
+      land(el); var c = ctr(el); emit(18, c.x, c.y, { colors: GILT, speed: 7, g: 0.15, size: 4, decay: 0.03 }); tag(R.changed);
+    });
+  } else if (R.type === 'remove_emoji') {
+    var g = pieces['ghost:' + R.changed]; g.style.opacity = ''; sfx.pop();
+    p = anim(g, [{ transform: 'scale(1.7)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' }).then(function () {
+      var c = ctr(g); emit(12, c.x, c.y, { kind: 'puff', colors: ['#ffb3a8', '#fff'], speed: 2, g: -0.02, size: 12, decay: 0.03 }); tag(R.changed);
+    });
+  } else if (R.type === 'count_total' || R.type === 'count_category') {
+    var list = WC.counted(R).sort(function (x, y) { var a = p2Map[x], b = p2Map[y]; return Math.round(a.y / layout.cell) - Math.round(b.y / layout.cell) || a.x - b.x; });
+    p = list.reduce(function (pr, e, i) {
+      return pr.then(function () {
+        var el = pieces[e]; if (!el) return;
+        el.classList.add('hl');
+        var n = document.createElement('div'); n.className = 'num'; n.textContent = i + 1; el.appendChild(n);
+        sfx.tick(i); return wait(170);
+      });
+    }, Promise.resolve()).then(function () { sfx.pop(); });
+  } else if (R.type === 'name_it') {
+    p = R.names.reduce(function (pr, e) { return pr.then(function () { tag(e); sfx.tick(2); return wait(220); }); }, Promise.resolve());
   }
-  roundAward = idx;
-  if (idx >= 0 && teams[idx]) { teams[idx].score++; sfxBeep(); }
-  syncHistoryAward();
-  renderScoreboard();
-  renderAwardButtons();
+  return p;
 }
 
-function syncHistoryAward() {
-  const entry = gameHistory[gameHistory.length - 1];
-  if (!entry || entry.round !== round) return;
-  entry.awardedTo = (roundAward !== null && roundAward >= 0 && teams[roundAward])
-    ? teams[roundAward].name : null;
+/* ---------- end of the show ---------- */
+var fireTimer = 0;
+function endGame() {
+  token++; stopTimer(); clearSave(); acts(null); phase = 'over';
+  S.round = S.cfg.rounds; revealed = true; paintRound();
+  curtain(false); medal('The end', ''); clearDecor();
+  $('award').classList.add('hidden'); $('stage').classList.remove('has-award');
+  marquee('Show over', 'Thank you!', '');
+  var ranked = teams.map(function (t, i) { return Object.assign({ i: i }, t); }).sort(function (a, b) { return b.score - a.score; });
+  var wl = $('winline'), sb = $('standings');
+  if (hasTeams()) {
+    var top = ranked[0].score, winners = ranked.filter(function (t) { return t.score === top; });
+    $('end-title').textContent = 'Final curtain';
+    if (top === 0) wl.innerHTML = 'No points this show';
+    else if (winners.length > 1) wl.innerHTML = winners.map(function (t) { return emb(t); }).join('') + '<span>It’s a tie!</span>';
+    else wl.innerHTML = emb(winners[0]) + '<span>' + esc(winners[0].name) + ' ' + verb(winners[0].name, 'win!', 'wins!') + '</span>';
+    var last = null, rank = 0;
+    sb.innerHTML = ranked.map(function (t, k) {
+      if (t.score !== last) rank = k + 1; last = t.score;
+      return '<div class="st' + (rank === 1 && top > 0 ? ' first' : '') + '" style="animation-delay:' + (0.3 + k * 0.08) + 's"><span class="rk">' + rank + '</span>' + emb(t) +
+        '<span class="n">' + esc(t.name) + '</span><span class="s">' + t.score + '</span></div>';
+    }).join('');
+    sb.classList.remove('hidden'); sb.classList.toggle('two', teams.length > 4);
+  } else {
+    $('end-title').textContent = 'Show over!';
+    wl.innerHTML = '<span>' + S.cfg.rounds + ' rounds played</span>';
+    sb.classList.add('hidden');
+  }
+  var rec = WC.ALL.filter(function (e) { return wordsSeen.indexOf(WC.name(e)) >= 0; });
+  $('recap').classList.toggle('hidden', !rec.length);
+  $('recap-list').innerHTML = rec.map(function (e) { return '<span class="vw"><span class="e">' + e + '</span>' + esc(WC.name(e)) + '</span>'; }).join('');
+  var label = { add_emoji: 'Added', remove_emoji: 'Removed', swap_emoji: 'Swapped', move_emoji: 'Moved', count_total: 'Count', count_category: 'Count', name_it: 'Name it' };
+  $('history').innerHTML = hist.map(function (h) {
+    return '<div class="hr"><b>' + h.round + '</b><span>' + esc(label[h.type] || '') + ': ' + esc(h.answer) + (h.awardedTo ? ' <span class="who">(' + esc(h.awardedTo) + ')</span>' : '') + '</span></div>';
+  }).join('');
+  setTimeout(function () {
+    $('end').classList.remove('hidden');
+    sfx.win(); music('calm');
+    var cols = hasTeams() && ranked[0].score > 0 ? [ranked[0].color, '#f7de97', '#fff'] : ['#f7de97', '#ff8a2a', '#8fe3da', '#fff'];
+    emit(120, 960, 140, { kind: 'confetti', colors: cols, speed: 14, g: 0.3, size: 10, decay: 0.008, w: 1400, spread: 1.6, angle: Math.PI / 2 });
+    clearInterval(fireTimer); var n = 0;
+    if (!reduced) fireTimer = setInterval(function () {
+      if (++n > 10 || $('end').classList.contains('hidden')) { clearInterval(fireTimer); return; }
+      var x = 200 + Math.random() * 1520, y = 120 + Math.random() * 320;
+      emit(60, x, y, { colors: cols, speed: 9, g: 0.12, size: 4, decay: 0.016 }); tone(300 + Math.random() * 200, 0.3, 'sine', 0.06, 0, 1200); noise(0.25, 0.05, 2500, 0.08);
+    }, 380);
+  }, 700);
+}
+$('again-btn').onclick = function () { startGame(S.cfg.difficulty); };
+$('menu-btn').onclick = openSetup;
+function openSetup() {
+  token++; stopTimer(); clearInterval(fireTimer); acts(null); phase = 'idle';
+  $('end').classList.add('hidden'); refreshSetup(); $('setup').classList.remove('hidden'); music('calm');
 }
 
-// ─── Quit ──────────────────────────────────────────────────────────
-let quitArmed = null;
-function disarmQuit() {
-  if (quitArmed) { clearTimeout(quitArmed); quitArmed = null; }
-  btnQuit.textContent = '✕ Quit';
-  btnQuit.classList.remove('armed');
-}
+/* ---------- quit ---------- */
+var quitArmed = 0;
+function disarmQuit() { clearTimeout(quitArmed); quitArmed = 0; var b = $('quit-btn'); b.classList.remove('armed'); b.querySelector('span').textContent = 'Quit'; }
 function requestQuit() {
-  if (quitArmed) { disarmQuit(); quitToMenu(); return; }
-  btnQuit.textContent = '✕ Sure?';
-  btnQuit.classList.add('armed');
+  if (!$('setup').classList.contains('hidden')) return;
+  if (quitArmed) { disarmQuit(); clearSave(); curtain(false); clearDecor(); openSetup(); return; }
+  var b = $('quit-btn'); b.classList.add('armed'); b.querySelector('span').textContent = 'Sure?';
   quitArmed = setTimeout(disarmQuit, 3500);
 }
-function quitToMenu() {
-  stopTimer();
-  emojiGrid.innerHTML = '';
-  emojiGrid.classList.add('invisible');
-  showScreen(screenDiff);
-}
+$('quit-btn').onclick = requestQuit;
 
-btnPause.addEventListener('click', togglePause);
-btnUndo.addEventListener('click', undoLast);
-btnQuit.addEventListener('click', requestQuit);
-selTeams.addEventListener('change', renderTeamInputs);
-
-// ─── Game start ────────────────────────────────────────────────────
-function startGame(diff) {
-  difficulty = diff;
-  // Defensive fallbacks: a NaN here would make the game never end.
-  timerDuration = parseInt(selTimer.value) || 20;
-  totalRounds = parseInt(selRounds.value) || 5;
-  shuffleMode = selShuffle.value === '1';
-  usedCategories = new Set();
-  gameHistory = [];
-  openers = ['add_emoji','remove_emoji'];
-  nameItDone = false;
-  buildTeams();
-  roundAward = null;
-  undoStack = [];
-  btnUndo.disabled = true;
-  disarmQuit();
-  renderScoreboard();
-  readVocabSettings();
-  wordsSeen = [];
-  round = 0;
-  const pool = poolEmojis();
-  // Fixed, not a random range — two classes playing "Medium" get the same
-  // sized board, so the difficulty label means something.
-  const want = BOARD_SIZE[diff] || BOARD_SIZE.medium;
-  numEmojis = Math.min(want, maxBoard(), pool.length);
-  prevEmojis = shuffle(pool).slice(0, numEmojis);
-  currEmojis = [...prevEmojis];
-  showScreen(screenGame);
-  prepareRound();
-}
-
-// ─── Round logic ───────────────────────────────────────────────────
-// A category is only worth asking about if enough of it is actually on the
-// board — otherwise the answer is "zero" or "one", which is no question at all.
-function countableCategories() {
-  return Object.keys(CATEGORIES).filter(c =>
-    activeCats.has(c) &&
-    !usedCategories.has(c) &&
-    prevEmojis.filter(e => CATEGORIES[c].includes(e)).length >= MIN_CAT_PRESENT
-  );
-}
-
-// How many odd-numbered rounds remain after this one.
-function oddRoundsLeft() {
-  let c = 0;
-  for (let r = round + 1; r <= totalRounds; r++) if (r % 2 !== 0) c++;
-  return c;
-}
-
-function pickActionType() {
-  const addRemove = ['add_emoji','remove_emoji'];
-  const catOptions = countableCategories();
-  // Rounds 1 and 2 are the gentle opening: one add and one remove, but in a
-  // random order so the game isn't identical every time.
-  if (round === 1) { openers = shuffle(addRemove); return openers[0]; }
-  if (round === 2) return openers[1];
-
-  // Odd rounds: observational, move/swap, or vocabulary
-  if (round % 2 !== 0) {
-    // count_total is listed twice so it doesn't get drowned out by up to
-    // five category options (it was firing in under 6% of rounds).
-    const canName = nameItOn && prevEmojis.length >= 3;
-    // Name It is the game's one real language-production round, so guarantee
-    // it happens: if this is the last odd round and none has come up, force it.
-    if (canName && !nameItDone && oddRoundsLeft() === 0) { nameItDone = true; return 'name_it'; }
-
-    const opts = ['count_total','count_total'];
-    if (catOptions.length) opts.push(...catOptions.map(c => 'count_category:'+c));
-    if (prevEmojis.length >= 2) opts.push('move_emoji', 'swap_emoji');
-    if (canName) opts.push('name_it', 'name_it', 'name_it');
-    const pick = opts[rand(0, opts.length - 1)];
-    if (pick.startsWith('count_category:')) usedCategories.add(pick.split(':')[1]);
-    if (pick === 'name_it') nameItDone = true;
-    return pick;
-  }
-
-  // Even rounds: add/remove or swap/move
-  const pool = [...addRemove, 'move_emoji', 'swap_emoji'];
-  return pool[rand(0, pool.length - 1)];
-}
-
-function applyAction(type, base) {
-  let next = [...base];
-  changedEmoji = ''; swappedEmojis = []; movedEmoji = ''; nameTargets = [];
-
-  if (type === 'add_emoji') {
-    // Only ever add a word that is in the current level / category filter.
-    const avail = poolEmojis().filter(e => !next.includes(e));
-    if (!avail.length) return { next, fallback: 'count_total' };
-    changedEmoji = avail[rand(0, avail.length - 1)];
-    next.push(changedEmoji);
-  } else if (type === 'remove_emoji') {
-    if (next.length <= 1) return { next, fallback: 'count_total' };
-    const idx = rand(0, next.length - 1);
-    changedEmoji = next[idx];
-    next.splice(idx, 1);
-  } else if (type === 'swap_emoji') {
-    if (next.length < 2) return { next, fallback: 'count_total' };
-    // The actual pair is chosen once positions exist (see prepareRound's rAF),
-    // because a good swap depends on how far apart the two emojis are.
-  } else if (type === 'move_emoji') {
-    if (next.length < 1) return { next, fallback: 'count_total' };
-    movedEmoji = next[rand(0, next.length - 1)];
-    // No array change; just a visual reposition
-  } else if (type === 'name_it') {
-    // Pure vocabulary round: pick three emojis on the board to name aloud.
-    if (next.length < 3) return { next, fallback: 'count_total' };
-    nameTargets = shuffle(next).slice(0, 3);
-  }
-  return { next, fallback: null };
-}
-
-// A swap of two neighbors is invisible; a swap right across the board is
-// louder than any other round type. Pick a pair inside the difficulty's band.
-function pickSwapPair(list) {
-  if (list.length < 2) return [];
-  const anyPair = () => {
-    const i = rand(0, list.length - 1);
-    let j = rand(0, list.length - 2); if (j >= i) j++;
-    return [list[i], list[j]];
-  };
-  if (!layout || !positionMap) return anyPair();
-  const band = SWAP_BAND[difficulty] || SWAP_BAND.medium;
-  const lo = band[0] * layout.cell, hi = band[1] * layout.cell;
-  const pairs = [];
-  for (let i = 0; i < list.length; i++) {
-    for (let j = i + 1; j < list.length; j++) {
-      const a = positionMap[list[i]], b = positionMap[list[j]];
-      if (!a || !b) continue;
-      pairs.push({ p: [list[i], list[j]], d: Math.hypot(a.x - b.x, a.y - b.y) });
-    }
-  }
-  if (!pairs.length) return anyPair();
-  const inBand = pairs.filter(x => x.d >= lo && x.d <= hi);
-  if (inBand.length) return inBand[rand(0, inBand.length - 1)].p;
-  // Nothing in band (small or crowded board): take the closest fit to it.
-  pairs.sort((x, y) => Math.abs(x.d - lo) - Math.abs(y.d - lo));
-  return pairs[rand(0, Math.min(2, pairs.length - 1))].p;
-}
-
-function prepareRound() {
-  round++;
-  if (round > totalRounds) { endGame(); return; }
-
-  roundDisplay.textContent = `Round ${round} of ${totalRounds}`;
-  progressFill.style.width = ((round - 1) / totalRounds * 100) + '%';
-
-  stopTimer();
-  setPhase('Get ready…');
-  questionArea.classList.add('hidden');
-  answerDisplay.classList.add('hidden');
-  spellLine.classList.add('hidden');
-  awardPanel.classList.add('hidden');
-  btnAnswer.classList.remove('hidden');
-  roundAward = null;
-  answerEnabled = false;
-  disarmQuit();
-  btnNext.classList.add('hidden');
-  goWrap.style.display = 'flex';
-  btnGo.disabled = false;
-  btnAnswer.disabled = true;
-  emojiGrid.classList.add('invisible');
-
-  // Determine this round's action
-  let rawType = pickActionType();
-  let catName = null;
-  if (rawType.startsWith('count_category:')) {
-    catName = rawType.split(':')[1];
-    rawType = 'count_category';
-    questionDetails = { category: catName };
-  } else {
-    questionDetails = {};
-  }
-  actionType = rawType;
-
-  // Apply changes
-  const { next, fallback } = applyAction(actionType, prevEmojis);
-  if (fallback) { actionType = fallback; }
-  currEmojis = next;
-
-  // Precompute correct answer
-  switch (actionType) {
-    case 'add_emoji':    correctAnswer = changedEmoji; break;
-    case 'remove_emoji': correctAnswer = changedEmoji; break;
-    case 'swap_emoji':   correctAnswer = swappedEmojis.join(' ↔ '); break;
-    case 'move_emoji':   correctAnswer = movedEmoji; break;
-    case 'count_total':  correctAnswer = currEmojis.length; break;
-    case 'count_category': {
-      const catEmojis = CATEGORIES[questionDetails.category];
-      correctAnswer = currEmojis.filter(e => catEmojis.includes(e)).length;
-      break;
-    }
-    case 'name_it': correctAnswer = nameTargets.map(emojiName).join(', '); break;
-  }
-
-  // Build stable position map for phase 1 (prevEmojis)
-  // Use requestAnimationFrame so grid has layout dimensions.
-  // Size the slot grid for the larger of the two phases plus two spare slots,
-  // so an added or moved emoji always has somewhere free to land.
-  emojiGrid.innerHTML = '';
-  requestAnimationFrame(() => {
-    layout = computeLayout(Math.max(prevEmojis.length, currEmojis.length) + 2);
-    positionMap = buildPositionMap(prevEmojis, layout);
-    // Now that positions exist, choose a swap pair far enough apart to notice.
-    if (actionType === 'swap_emoji') {
-      swappedEmojis = pickSwapPair(prevEmojis);
-      correctAnswer = swappedEmojis.join(' ↔ ');
-    }
-    displayEmojisFromMap(prevEmojis, positionMap);
-    emojiGrid.classList.add('invisible');
-  });
-}
-
-// ─── GO ────────────────────────────────────────────────────────────
-btnGo.addEventListener('click', () => {
-  if (paused) return;
-  sfxGo();
-  btnGo.disabled = true;
-  goWrap.style.display = 'none';
-  emojiGrid.classList.remove('invisible');
-  setPhase('Memorize! 👀', 'phase-observe');
-  startCountdown(timerDuration, onFirstTimerEnd);
-});
-
-function onFirstTimerEnd() {
-  sfxTransition();
-  emojiGrid.classList.add('invisible');
-  setPhase('Changing…', 'phase-transition');
-  stopTimer();
-  timerText.textContent = '—';
-
-  setTimeout(() => {
-    // Build the phase 2 position map, stored for the answer reveal.
-    //
-    // Every unchanged emoji keeps its exact position, whatever the action is.
-    // Re-scattering the board for add/remove/count told students the question
-    // type before they had even read it: an identical layout meant move/swap,
-    // a rearranged one meant everything else.
-    phase2Map = Object.assign({}, positionMap);
-
-    if (actionType === 'swap_emoji') {
-      const [a, b] = swappedEmojis;
-      phase2Map[a] = { ...positionMap[b] };
-      phase2Map[b] = { ...positionMap[a] };
-
-    } else if (actionType === 'move_emoji') {
-      // A hop inside a band rather than "as far as possible": a huge jump made
-      // move_emoji trivial next to swap_emoji.
-      const oldPos = positionMap[movedEmoji];
-      const free = freeSlots(phase2Map, layout).filter(s => s !== oldPos.slot);
-      if (free.length) {
-        const band = MOVE_BAND[difficulty] || MOVE_BAND.medium;
-        const lo = band[0] * layout.cell, hi = band[1] * layout.cell;
-        const dist = s => {
-          const p = slotToXY(s, layout);
-          return Math.hypot(p.x - oldPos.x, p.y - oldPos.y);
-        };
-        const inBand = free.filter(s => { const d = dist(s); return d >= lo && d <= hi; });
-        // If nothing sits in the band, take whatever is closest to it.
-        const pool = inBand.length ? inBand
-          : free.slice().sort((a, b) => Math.abs(dist(a) - lo) - Math.abs(dist(b) - lo)).slice(0, 3);
-        phase2Map[movedEmoji] = slotToXY(pool[rand(0, pool.length - 1)], layout);
-      }
-
-    } else if (actionType === 'add_emoji') {
-      // The new emoji takes a free slot; nothing else moves.
-      const free = freeSlots(phase2Map, layout);
-      const slot = free.length ? free[rand(0, free.length - 1)] : rand(0, layout.total - 1);
-      phase2Map[changedEmoji] = slotToXY(slot, layout);
-
-    } else if (actionType === 'remove_emoji') {
-      // Leave the gap where it was. positionMap still holds the old spot,
-      // which is what the ghost on the reveal screen uses.
-      delete phase2Map[changedEmoji];
-    }
-    // count_total / count_category: nothing changes at all.
-
-    // name_it shows its three targets highlighted from the start — it is a
-    // vocabulary round, not a memory one, so the board stays on screen.
-    const isNameIt = actionType === 'name_it';
-    displayEmojisFromMap(currEmojis, phase2Map, isNameIt ? nameTargets : []);
-
-    const isVisual = ['add_emoji','remove_emoji','swap_emoji','move_emoji'].includes(actionType);
-    if (isVisual || isNameIt) emojiGrid.classList.remove('invisible');
-    else emojiGrid.classList.add('invisible');
-
-    // Show question — counting and naming rounds change nothing, so don't
-    // claim they did
-    const isCount = actionType === 'count_total' || actionType === 'count_category';
-    setPhase(isNameIt ? 'Name them! 🔤' : isCount ? 'How many? 🔢' : 'What changed? 🤔', 'phase-question');
-    questionArea.classList.remove('hidden');
-    btnAnswer.disabled = false;
-    answerEnabled = true;
-    setQuestionText();
-    startCountdown(timerDuration, onSecondTimerEnd);
-  }, 2000);
-}
-
-function setQuestionText() {
-  const map = {
-    add_emoji:      'WHAT EMOJI WAS ADDED?',
-    remove_emoji:   'WHAT EMOJI WAS REMOVED?',
-    swap_emoji:     'WHICH TWO EMOJIS SWAPPED POSITIONS?',
-    move_emoji:     'WHICH EMOJI MOVED TO A NEW SPOT?',
-    count_total:    '🔢 HOW MANY EMOJIS ARE THERE?',
-    count_category: `🔢 HOW MANY ${(CAT_SINGULAR[questionDetails.category] || questionDetails.category || '').toUpperCase()} EMOJIS?`,
-    name_it:        '🔤 NAME THESE THREE IN ENGLISH!',
-  };
-  let text = map[actionType] || 'WHAT CHANGED?';
-  // Rounds whose answer is an emoji can also demand the English word, and
-  // with spelling mode on, the spelling too.
-  if (WORD_ROUNDS.includes(actionType)) {
-    text += spellingOn ? ' — SAY IT AND SPELL IT!' : ' — SAY IT IN ENGLISH!';
-  }
-  questionText.textContent = text;
-}
-
-function onSecondTimerEnd() {
-  emojiGrid.classList.add('invisible');
-  setPhase('Time\'s up! 🕐');
-}
-
-// ─── ANSWER ────────────────────────────────────────────────────────
-btnAnswer.addEventListener('click', () => {
-  if (paused) return;
-  sfxReveal();
-  btnAnswer.disabled = true;
-  btnAnswer.classList.add('hidden');   // done its job; reclaim the height
-  answerEnabled = false;
-  stopTimer();
-
-  let msg = '', spelled = [];
-  switch (actionType) {
-    case 'add_emoji':      msg = `${withName(correctAnswer)} was added!`; spelled = [correctAnswer]; break;
-    case 'remove_emoji':   msg = `${withName(correctAnswer)} was removed!`; spelled = [correctAnswer]; break;
-    case 'swap_emoji':     msg = `${swappedEmojis.map(withName).join(' ↔ ')} swapped!`; spelled = swappedEmojis; break;
-    case 'move_emoji':     msg = `${withName(movedEmoji)} moved position!`; spelled = [movedEmoji]; break;
-    case 'count_total':    msg = `There are ${correctAnswer} emojis!`; break;
-    case 'count_category': {
-      const noun = CAT_SINGULAR[questionDetails.category] || questionDetails.category;
-      msg = `${correctAnswer} ${noun} emoji${correctAnswer !== 1 ? 's' : ''}!`;
-      break;
-    }
-    case 'name_it':        msg = nameTargets.map(withName).join(' · '); spelled = nameTargets; break;
-  }
-
-  answerDisplay.textContent = msg;
-  answerDisplay.classList.remove('hidden');
-
-  // Spelling mode writes the word out letter by letter for the class to check.
-  if (spellingOn && spelled.length) {
-    spellLine.textContent = spelled.map(e => spellOut(emojiName(e))).join('   ·   ');
-    spellLine.classList.remove('hidden');
-  } else {
-    spellLine.classList.add('hidden');
-  }
-
-  // Collect the vocabulary for the end-of-game recap.
-  spelled.forEach(e => { const n = emojiName(e); if (n && !wordsSeen.includes(n)) wordsSeen.push(n); });
-
-  // Reveal with highlights
-  let highlight = [], ghosts = [];
-  if (actionType === 'add_emoji') highlight = [changedEmoji];
-  if (actionType === 'remove_emoji') {
-    // Show it ghosted where it used to be — seeing the gap filled in is the
-    // feedback that actually trains the memory.
-    ghosts = [{ emoji: changedEmoji, pos: positionMap[changedEmoji] }];
-  }
-  if (actionType === 'swap_emoji') highlight = swappedEmojis;
-  if (actionType === 'move_emoji') highlight = [movedEmoji];
-  if (actionType === 'count_category') {
-    highlight = currEmojis.filter(e => CATEGORIES[questionDetails.category]?.includes(e));
-  }
-  if (actionType === 'name_it') highlight = nameTargets;
-
-  displayEmojisFromMap(currEmojis, phase2Map, highlight, ghosts);
-  emojiGrid.classList.remove('invisible');
-  progressFill.style.width = (round / totalRounds * 100) + '%';
-
-  gameHistory.push({ round, actionType, answer: msg, awardedTo: null });
-
-  if (hasTeams()) {
-    renderAwardButtons();
-    awardPanel.classList.remove('hidden');
-  }
-
-  btnNext.classList.remove('hidden');
-});
-
-btnNext.addEventListener('click', () => {
-  btnNext.classList.add('hidden');
-  prevEmojis = [...currEmojis];
-  prepareRound();
-});
-
-// ─── END GAME ──────────────────────────────────────────────────────
-function endGame() {
-  progressFill.style.width = '100%';
-  stopTimer();
-  spawnConfetti();
-  sfxReveal();
-
-  standingsEl.innerHTML = '';
-  if (hasTeams()) {
-    endScore.classList.add('hidden');
-    endScoreLabel.classList.add('hidden');
-    const ranked = teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score);
-    const medals = ['🥇','🥈','🥉'];
-    let lastScore = null, lastRank = 0;
-    ranked.forEach((t, idx) => {
-      const rank = (t.score === lastScore) ? lastRank : idx + 1;
-      lastScore = t.score; lastRank = rank;
-      const row = document.createElement('div');
-      row.className = 'standing-row';
-      row.style.setProperty('--tc', t.colour);
-      row.style.animationDelay = (idx * 0.08) + 's';
-      const r = document.createElement('span');
-      r.className = 'standing-rank';
-      r.textContent = medals[rank - 1] || `#${rank}`;
-      const n = document.createElement('span');
-      n.className = 'standing-name'; n.textContent = t.name;
-      const s = document.createElement('span');
-      s.className = 'standing-score';
-      s.textContent = t.score;
-      row.append(r, n, s);
-      standingsEl.appendChild(row);
-    });
-  } else {
-    endScore.classList.remove('hidden');
-    endScoreLabel.classList.remove('hidden');
-    endScore.textContent = totalRounds;
-  }
-
-  wordRecapList.innerHTML = '';
-  if (wordsSeen.length) {
-    wordRecap.classList.remove('hidden');
-    // Show emoji + word so the list works as a copy-down vocabulary record.
-    ALL_EMOJIS.filter(e => wordsSeen.includes(emojiName(e))).forEach(e => {
-      const item = document.createElement('span');
-      item.className = 'vocab-item';
-      const ve = document.createElement('span'); ve.className = 've'; ve.textContent = e;
-      const vn = document.createElement('span'); vn.className = 'vn'; vn.textContent = emojiName(e);
-      item.append(ve, vn);
-      wordRecapList.appendChild(item);
-    });
-  } else {
-    wordRecap.classList.add('hidden');
-  }
-
-  roundHistory.innerHTML = '';
-  gameHistory.forEach((h, i) => {
-    const row = document.createElement('div');
-    row.className = 'history-row';
-    row.style.animationDelay = (i * 0.07) + 's';
-    const typeLabel = {
-      add_emoji:'Added emoji', remove_emoji:'Removed emoji',
-      swap_emoji:'Swapped emojis', move_emoji:'Moved emoji',
-      count_total:'Count total', count_category:'Count category',
-      name_it:'Name it'
-    }[h.actionType] || h.actionType;
-
-    const num = document.createElement('span');
-    num.className = 'round-num'; num.textContent = 'R' + h.round;
-    const type = document.createElement('span');
-    type.className = 'q-type';
-    type.textContent = typeLabel + (h.awardedTo ? ` — ${h.awardedTo}` : '');
-    const badge = document.createElement('span');
-    badge.className = 'answer-badge'; badge.textContent = h.answer;
-
-    row.append(num, type, badge);
-    roundHistory.appendChild(row);
-  });
-
-  showScreen(screenEnd);
-}
-
-// ─── Confetti ──────────────────────────────────────────────────────
-function spawnConfetti() {
-  // Don't even build the nodes if the OS asks for reduced motion.
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const colors = ['#7c5cfc','#fc5c7d','#43e97b','#56ccf2','#f9cb28','#fff'];
-  for (let i = 0; i < 80; i++) {
-    const c = document.createElement('div');
-    c.className = 'confetti-piece';
-    c.style.cssText = `
-      left:${Math.random()*100}vw;
-      background:${colors[Math.floor(Math.random()*colors.length)]};
-      width:${rand(6,12)}px; height:${rand(6,12)}px;
-      border-radius:${Math.random()>0.5?'50%':'2px'};
-      animation-duration:${(2+Math.random()*2).toFixed(2)}s;
-      animation-delay:${(Math.random()*0.8).toFixed(2)}s;
-      transform:rotate(${rand(0,360)}deg);
-    `;
-    document.body.appendChild(c);
-    setTimeout(() => c.remove(), 4000);
-  }
-}
-
-// ─── Keyboard ──────────────────────────────────────────────────────
-// The teacher is at a projector, not a mouse. Ignored while typing a team name.
-document.addEventListener('keydown', (e) => {
-  const tag = (e.target && e.target.tagName || '').toLowerCase();
-  if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown', function (e) {
+  var tg = (e.target && e.target.tagName || '').toLowerCase();
+  if (tg === 'input' || tg === 'select' || tg === 'textarea') return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (!screenGame.classList.contains('active')) return;
-
-  const k = e.key;
-
+  var k = e.key;
+  if (e.shiftKey && (k === 'D' || k === 'd')) { $('debug').classList.toggle('hidden'); dbg(); return; }
+  if (e.shiftKey) return;
+  if (k === 'm' || k === 'M') { toggleMute(); return; }
+  if (k === 't' || k === 'T') { window.toggleTheme(); return; }
+  if (!$('setup').classList.contains('hidden') || !$('end').classList.contains('hidden')) return;
   if (k === ' ' || k === 'Enter') {
-    e.preventDefault();
-    if (paused) return;
-    if (!btnGo.disabled && goWrap.style.display !== 'none') btnGo.click();
-    else if (!btnNext.classList.contains('hidden')) btnNext.click();
-    else if (!btnAnswer.disabled) btnAnswer.click();
+    e.preventDefault(); if (paused) return;
+    if (phase === 'ready') go(); else if (phase === 'revealed') nextRound(); else if (phase === 'question' || phase === 'timeup') doReveal();
     return;
   }
-  if (k === 'h' || k === 'H') { if (!paused && !btnAnswer.disabled) btnAnswer.click(); return; }
+  if (k === 'h' || k === 'H') { doReveal(); return; }
   if (k === 'p' || k === 'P') { e.preventDefault(); togglePause(); return; }
-  if (k === 'u' || k === 'U') { if (!btnUndo.disabled) undoLast(); return; }
-  if (k === 'Escape')         { requestQuit(); return; }
-
-  if (/^[0-6]$/.test(k) && hasTeams() && !awardPanel.classList.contains('hidden')) {
-    e.preventDefault();
-    awardRound(k === '0' ? -1 : parseInt(k) - 1);
-  }
+  if (k === 'u' || k === 'U') { undoLast(); return; }
+  if (k === 'Escape') { requestQuit(); return; }
+  if (/^[0-6]$/.test(k) && revealed && hasTeams()) { var i = k === '0' ? -1 : +k - 1; if (i < teams.length) { e.preventDefault(); awardRound(i); } }
 });
 
-// ─── Nav ───────────────────────────────────────────────────────────
-btnEasy.addEventListener('click', () => startGame('easy'));
-btnMedium.addEventListener('click', () => startGame('medium'));
-btnHard.addEventListener('click', () => startGame('hard'));
-btnPlayAgain.addEventListener('click', () => startGame(difficulty));
-btnChangeDiff.addEventListener('click', () => { showScreen(screenDiff); });
+/* ---------- debug (Shift+D) ---------- */
+function dbg() {
+  if ($('debug').classList.contains('hidden')) return;
+  $('dbg-info').innerHTML = S && R ? 'Round ' + S.round + ': ' + esc(R.type) + (R.category ? ' (' + esc(R.category) + ')' : '') + '<br>Phase: ' + phase + '<br>Answer: ' + esc(WC.reveal(R).text) : 'No game running';
+}
+$('debug').onclick = function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  var d = b.dataset.d;
+  if (d === 'timer' && T.cb) { T.left = 1; tick(); }
+  if (d === 'timeup') timeUp();
+  if (d === 'award' && revealed) awardRound(0);
+  if (d === 'end' && S) endGame();
+  dbg();
+};
 
-// Init
-applyThemeIcon();
-renderTeamInputs();
-btnUndo.disabled = true;
-updatePauseBtn();
-refreshVocabUI();
-showScreen(screenDiff);
+/* ---------- init ---------- */
+$('undo-btn').disabled = true; updPause(); paintTimer();
+refreshSetup();
+$('setup').classList.remove('hidden');
+window.__wc = { state: function () { return { S: S, R: R, phase: phase, teams: teams, revealed: revealed }; } };
+})();
 </script>
 </body>
 </html>

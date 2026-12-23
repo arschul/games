@@ -215,8 +215,13 @@ button:disabled{cursor:default}
 (function (root) {
 'use strict';
 var MAX = 20;
-var DIFF = { easy: 10, normal: 11, hard: 12, original: 14 };  // the strongest monster in the deck
-var SHORT = { twins: 9, original: 10, items: [2, 4, 6, 7, 8, 10] };  // short deck: one of each monster, twins from 9 up (10 on Original), 6 weapons, 6 potions
+var DIFF = { easy: 10, normal: 11, hard: 12, impossible: 13 };  // the strongest monster in the deck
+var SHORT = { twins: 9, items: [2, 4, 6, 7, 8, 10] };        // short deck: one of each monster, twins from 9 up, 6 weapons, 6 potions
+// Impossible has its own card lists, tuned by simulation: about 8.5% wins for a casual player, 12.5% for a careful one.
+var IMPOSSIBLE = {
+  full: { from: 4, twins: 4, w: [2, 3, 4, 5, 6, 7, 8], p: [3, 5, 6, 7, 7, 8, 8, 9, 9, 10, 10] },
+  short: { from: 2, twins: 11, w: [2, 4, 5, 6, 9], p: [3, 5, 5, 8, 8, 10, 10] }
+};
 
 function rng(state) { // mulberry32 on state.seed, so a saved game replays the same way
   state.seed = (state.seed + 0x6D2B79F5) | 0;
@@ -227,11 +232,18 @@ function rng(state) { // mulberry32 on state.seed, so a saved game replays the s
 function shuffle(a, state) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rng(state) * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
 
 function cardList(diff, short) {
-  var top = DIFF[diff] || DIFF.easy, twins = diff === 'original' ? SHORT.original : SHORT.twins, out = [], v;
-  for (v = 2; v <= top; v++) { out.push(['m', v, 0]); if (!short || v >= twins) out.push(['m', v, 1]); }
+  var top = DIFF[diff] || DIFF.easy, out = [], v, x = diff === 'impossible' && IMPOSSIBLE[short ? 'short' : 'full'];
+  if (x) {
+    for (v = x.from; v <= top; v++) { out.push(['m', v, 0]); if (v >= x.twins) out.push(['m', v, 1]); }
+    x.w.forEach(function (n) { out.push(['w', n, 0]); });
+    x.p.forEach(function (n, i) { out.push(['p', n, x.p[i - 1] === n ? 1 : 0]); });
+    return numbered(out);
+  }
+  for (v = 2; v <= top; v++) { out.push(['m', v, 0]); if (!short || v >= SHORT.twins) out.push(['m', v, 1]); }
   for (v = 2; v <= 10; v++) if (!short || SHORT.items.indexOf(v) >= 0) { out.push(['w', v, 0]); out.push(['p', v, 0]); }
-  return out.map(function (c, i) { return { id: i, t: c[0], v: c[1], k: c[2] }; });
+  return numbered(out);
 }
+function numbered(list) { return list.map(function (c, i) { return { id: i, t: c[0], v: c[1], k: c[2] }; }); }
 
 function newGame(o) {
   var s = {
@@ -825,7 +837,7 @@ var TEAMS = [['Lions', '🦁', '#f0a92e'], ['Sharks', '🦈', '#3f8cff'], ['Frog
 var EMO = ['🦁', '🦈', '🐸', '🦊', '🦉', '🐼', '🐯', '🐺', '🐢', '🦅', '🐙', '🦄', '🐝', '🦖'];
 function loadSetup() {
   var d = { mode: 'hero', nh: 2, nv: 2, diff: 'easy', short: false, shrines: false, cat: '', level: 'B1', teams: TEAMS.map(function (t) { return { name: t[0], emoji: t[1], color: t[2] }; }) };
-  try { var o = JSON.parse(get(SETUP_KEY)); if (o && o.teams && o.teams.length === 6) for (var k in d) if (o[k] != null) d[k] = o[k]; } catch (e) {} return d;
+  try { var o = JSON.parse(get(SETUP_KEY)); if (o && o.teams && o.teams.length === 6) for (var k in d) if (o[k] != null) d[k] = o[k]; } catch (e) {} if (!DD.DIFF[d.diff]) d.diff = d.diff === 'original' ? 'impossible' : 'easy'; return d;
 }
 function setupUi() {
   var o = SETUP, sv = null; try { sv = JSON.parse(get(SAVE)); } catch (e) {}
@@ -837,7 +849,7 @@ function setupUi() {
       '<label>Mode</label><div class="chips">' + ch('mode', 'hero', 'One hero') + ch('mode', 'versus', 'Versus') + '<span class="hint">' + (vs ? 'Each team has its own hero and dungeon.' : 'Everyone shares one hero.') + '</span></div>' +
       '<label>Teams</label><div class="chips">' + (vs ? [2, 3, 4] : [1, 2, 3, 4, 5, 6]).map(function (x) { return ch(nk, x, x === 1 ? 'Whole class' : x); }).join('') + (!vs && n > 1 ? '<span class="hint">A new team plays each room.</span>' : '') + '</div>' +
       (n > 1 ? '<label>Names</label><div class="tl">' + o.teams.slice(0, n).map(function (t, i) { return '<div style="--tc:' + t.color + '"><button data-e="' + i + '" aria-label="Change animal">' + esc(t.emoji) + '</button><input data-n="' + i + '" maxlength="12" aria-label="Team name" value="' + esc(t.name) + '"></div>'; }).join('') + '</div>' : '') +
-      '<label>Difficulty</label><div class="chips">' + ch('diff', 'easy', 'Easy') + ch('diff', 'normal', 'Normal') + ch('diff', 'hard', 'Hard') + ch('diff', 'original', 'Original') + '<span class="hint">' + { easy: 'Monsters go up to 10.', normal: 'Monsters go up to 11.', hard: 'Monsters go up to 12.', original: 'Up to 14. Very hard!' }[o.diff] + '</span></div>' +
+      '<label>Difficulty</label><div class="chips">' + ch('diff', 'easy', 'Easy') + ch('diff', 'normal', 'Normal') + ch('diff', 'hard', 'Hard') + ch('diff', 'impossible', 'Impossible') + '<span class="hint">' + { easy: 'Monsters go up to 10.', normal: 'Monsters go up to 11.', hard: 'Monsters go up to 12.', impossible: 'Monsters go up to 13. Good luck!' }[o.diff] + '</span></div>' +
       '<label>Dungeon</label><div class="chips">' + ch('short', false, 'Full') + ch('short', true, 'Short') + '<span class="hint">' + (function () { var c = DD.cardList(o.diff, o.short).length; return c + ' cards, ' + Math.ceil((c - 1) / 3) + ' rooms' + (vs ? ' for each team' : '') + '.'; })() + '</span></div>' +
       '<label>Shrines</label><div class="chips">' + ch('shrines', false, 'Off') + ch('shrines', true, 'On') + (o.shrines ? (BANK ? '<select id="cat" aria-label="Topic">' + cats + '</select><select id="lev" aria-label="Level">' + LV.map(function (l) { return '<option value="' + l + '">' + (l === 'A1' ? 'A1 only' : 'Up to ' + l) + '</option>'; }).join('') + '</select>' : '<span class="hint">Ask your own questions.</span>') : '<span class="hint">A question every fourth room, for a small reward.</span>') + '</div>' +
       '<label>Music</label><div class="chips"><span data-music-picker></span></div></div>' +

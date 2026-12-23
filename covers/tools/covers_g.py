@@ -91,4 +91,75 @@ def curio_cabinet():
     return svg(d, "".join(b))
 
 
-COVERS = {"peel": peel, "curio-cabinet": curio_cabinet}
+_DD_ART = {
+    'dragon': (['...d..........d...', '...dd........dd...', 'b...ddaaaaaadd...b', 'bb...aaaaaaaa...bb', 'bab.aaaaaaaaaa.bab', 'babbabbaaaabbabbab', 'baabaaykaakyaabaab', 'bababaaaaaaaababab', 'baaba.aaaaaa.abaab', 'baababaccccababaab', 'b.ba.akccccka.ab.b', 'b.ba.aaccccaa.ab.b', '..b..awwkkwwa..b..', '....aaddddddaa....', '...aaaeddddeaaa...', '...aaaddddddaaa...', '...aaaeddddeaaa...', '..aaa.dddddd.aaa..', '..d.d........d.d..'],
+        {'a': '#d8343f', 'b': '#96202c', 'c': '#ff8a6a', 'd': '#ffcf5a', 'e': '#c98a1f'}),
+    'slime': (['..................', '.......cccc.......', '.....cccaaccc.....', '....ccaaaaaacc....', '...ccaaaaaaaacc...', '..ccaaaaaaaaaacc..', '..caaaaaaaaaaaac..', '.caawwaaaaaawwaac.', '.aaawkaaaaaakwaaa.', '.aaawkaaaaaakwaaa.', '.aaaaaaaaaaaaaaaa.', '.aaaaaakkkkaaaaaa.', 'baaaaaaaaaaaaaaaab', 'baaaaaaaaaaaaaaaab', 'bbbaaaabbbbaaaabbb', '.bbbbbbbbbbbbbbbb.'],
+        {'a': '#3fbf6a', 'b': '#23854a', 'c': '#9af0b0'}),
+    'sword': (['.............mmm', '............mmsm', '...........mmsm.', '..........mmsm..', '.........mmsm...', '........mmsm....', '.......mmsm.....', '..yy..mmsm......', '..yyymmsm.......', '...yyysm........', '....yyy.........', '...ttyyy........', '..tt..yy........', 'ytt.............', 'yy..............', '................'],
+        {'m': '#f4f8ff', 's': '#aab6d0', 'd': '#56607c', 't': '#a8693c', 'T': '#7a4522', 'w': '#e8d8b8', 'y': '#f0b93a', 'Y': '#b9801a', 'r': '#c23a48'}),
+    'potion': (['.....tttttt.....', '.....tttttt.....', '....wwwwwwww....', '.....wccccw.....', '.....wccccw.....', '....wccccccw....', '...wccccccccw...', '..wggggggggggw..', '.wggcggggggGggw.', '.wgcgggcgggGGgw.', '.wgcgggggggGGgw.', '.wgggggcggGGGgw.', '..wggggggGGGGw..', '...wgGGGGGGGw...', '....wwwwwwww....', '................'],
+        {'t': '#a8693c', 'w': '#dff3ff', 'c': '#8ff5bd', 'g': '#35c476', 'G': '#1f8a52'}),
+    'heart': (['..rrr..rrr..', '.rpprrrrrrr.', 'rpprrrrrrrrr', 'rprrrrrrrrrr', 'rrrrrrrrrrrr', 'rrrrrrrrrrrR', '.rrrrrrrrrR.', '..rrrrrrrR..', '...rrrrrR...', '....rrrR....', '.....rR.....'],
+        {'r': '#e23b46', 'R': '#9c1d2c', 'p': '#ff98a0'}),
+}
+
+
+def _px(name, x, y, z):
+    """A Dungeon Deck sprite: one square per pixel, plus a 1px ink outline (same rule as the game)."""
+    rows, pal = _DD_ART[name]
+    pal = {"w": "#ffffff", "k": "#0b0d1a", "r": "#e23b46", "y": "#ffd35a", **pal}
+    h, w = len(rows), max(map(len, rows))
+    at = lambda c, r: rows[r][c] if 0 <= r < h and 0 <= c < len(rows[r]) and rows[r][c] != "." else None
+    o = []
+    for r in range(-1, h + 1):
+        for c in range(-1, w + 1):
+            k = at(c, r)
+            col = pal[k] if k else "#0b0d1a" if at(c - 1, r) or at(c + 1, r) or at(c, r - 1) or at(c, r + 1) else None
+            if col:
+                o.append(rect(x + (c + 1) * z, y + (r + 1) * z, z, z, col))
+    return "".join(o)
+
+
+def _frame(x, y, w, h, hi, mid, lo, fill, u=5):
+    i = "#0b0d1a"
+    return (rect(x + u, y, w - 2*u, h, i) + rect(x, y + u, w, h - 2*u, i)
+            + rect(x + 2*u, y + u, w - 4*u, h - 2*u, mid) + rect(x + u, y + 2*u, w - 2*u, h - 4*u, mid)
+            + rect(x + 2*u, y + u, w - 4*u, u, hi) + rect(x + 2*u, y + h - 2*u, w - 4*u, u, lo)
+            + rect(x + 2*u, y + 2*u, w - 4*u, h - 4*u, i) + rect(x + 3*u, y + 3*u, w - 6*u, h - 6*u, fill))
+
+
+def dungeon_deck():
+    r = random.Random(5)
+    d = ('<radialGradient id="tl" cx=".12" cy=".36" r=".5"><stop offset="0" stop-color="#ffb060" stop-opacity=".6"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient>'
+         '<radialGradient id="tr" cx=".88" cy=".36" r=".5"><stop offset="0" stop-color="#ffb060" stop-opacity=".6"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient>')
+    b = [rect(0, 0, 600, 800, "#1b1c30")]
+    for j in range(20):
+        for i in range(-1, 8):
+            x, y, k = i * 85 + (j % 2) * 42, j * 40, r.uniform(.8, 1.12)
+            c = lambda m: "#%02x%02x%02x" % tuple(min(255, int(v * k * m)) for v in (62, 64, 92))
+            b.append(rect(x + 3, y + 3, 80, 35, c(1)) + rect(x + 3, y + 3, 80, 4, c(1.25)))
+    b.append(rect(0, 0, 600, 800, "url(#tl)") + rect(0, 0, 600, 800, "url(#tr)"))
+    for tx in (54, 522):   # torches
+        b.append(rect(tx, 300, 24, 90, "#0b0d1a") + rect(tx + 6, 306, 12, 78, "#8a5a33") + rect(tx - 12, 288, 48, 18, "#0b0d1a") + rect(tx - 6, 294, 36, 6, "#aab6d0"))
+        for y, row in enumerate(["..o..", ".oo..", ".oyo.", "oyyo.", "oywyo", "oywyo", ".oyo."]):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    b.append(rect(tx - 18 + x * 12, 206 + y * 12, 12, 12, {"o": "#ff7a1f", "y": "#ffc83a", "w": "#fff6c8"}[ch]))
+    card = lambda n, sp, z, ox, oy, fr: (_frame(0, 0, 210, 300, *fr) + text(24, 76, n, "Jersey 10", 84, "#f2efe0", anchor="start") + _px(sp, ox, oy, z))
+    b.append(f'<g transform="translate(40 322) rotate(-12)">{card(10, "sword", 6, 14, 120, ("#c9d8f5", "#6f86b8", "#3f5080", "#1c2a4c"))}</g>')
+    b.append(f'<g transform="translate(356 278) rotate(12)">{card(9, "potion", 6, 96, 120, ("#8ff5bd", "#35b36b", "#1b6a3e", "#123a30"))}</g>')
+    b.append('<g transform="translate(164 236)" filter="url(#k-drop)">' + _frame(0, 0, 272, 384, "#c58ad0", "#7d4a90", "#4a2858", "#2b1a3a", 6)
+             + text(30, 98, 14, "Jersey 10", 112, "#f2efe0", anchor="start") + _px("dragon", 26, 120, 11) + "</g>")
+    # title
+    for dy, col in ((9, "#0b0d1a"), (0, "#ffd35a")):
+        b.append(text(300, 112 + dy, "Dungeon", "Jersey 10", 146, col) + text(300, 206 + dy, "Deck", "Jersey 10", 146, col))
+    # status bar
+    b.append(_frame(40, 652, 520, 112, "#ffe08a", "#e0a92e", "#8f6212", "#1a2036") + _px("heart", 66, 672, 6) + text(160, 704, "13/20", "Jersey 10", 50, "#f2efe0", anchor="start"))
+    b.append(rect(160, 714, 372, 30, "#0b0d1a"))
+    for i in range(20):
+        b.append(rect(164 + i * 18.3, 718, 15, 22, "#35b36b" if i < 13 else "#2a3150") + (rect(164 + i * 18.3, 718, 15, 6, "#7af0ab") if i < 13 else ""))
+    return svg(d, f'<g shape-rendering="crispEdges">{"".join(b)}</g>')
+
+
+COVERS = {"peel": peel, "curio-cabinet": curio_cabinet, "dungeon-deck": dungeon_deck}
